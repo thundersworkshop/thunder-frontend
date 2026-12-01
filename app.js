@@ -21,7 +21,7 @@ if (sessionStorage.getItem('thunder_internal_reload') === 'true') {
     signOut(auth);
 }
 
-const API_URL = 'https://YOUR-RENDER-BACKEND.onrender.com/api';
+const API_URL = 'https://thunder-backend-esf1.onrender.com/api';
 
 window.customAlert = function(message, type = 'info') {
     const toast = document.getElementById('custom-toast');
