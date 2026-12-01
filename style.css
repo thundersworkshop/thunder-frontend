@@ -72,12 +72,13 @@ body { font-family: 'Poppins', sans-serif; color: var(--text-main); background: 
 .search-action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(118, 75, 162, 0.4); }
 .search-action-btn svg { width: 16px; height: 16px; fill: currentColor; }
 
-.balance-container { display: flex; gap: 15px; margin-bottom: 20px; }
-.balance-card { flex: 1; padding: 15px 20px; border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 5px 15px var(--shadow-base); transition: transform 0.3s ease; }
+/* Dynamic wrapping for multi-bank balance cards */
+.balance-container { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+.balance-card { flex: 1 1 180px; min-width: 140px; padding: 15px 20px; border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 5px 15px var(--shadow-base); transition: transform 0.3s ease; }
 .balance-card:hover { transform: translateY(-3px); }
 .cash-card { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
 .bank-card { background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%); color: #2c3e50; }
-.balance-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; opacity: 0.9; }
+.balance-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; opacity: 0.9; line-height: 1.2; }
 .balance-amount { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0; }
 
 .tab-content { display: none; animation: slideUp 0.4s ease-out; }
@@ -144,7 +145,7 @@ tfoot td { position: sticky; bottom: 0; background: var(--card-bg); z-index: 10;
     .chart-wrapper { height: 220px; max-height: 220px; }
     .chart-wrapper canvas { max-height: 220px !important; }
 
-    .balance-container { flex-direction: column; gap: 10px; margin-bottom: 15px; }
+    .balance-container { flex-direction: column; gap: 10px; margin-bottom: 15px; flex-wrap: nowrap; }
     .flex-row { flex-direction: column; gap: 10px; align-items: stretch; }
     .form-box, .data-card, .admin-panel, .danger-panel { padding: 15px; margin-bottom: 15px; }
 
@@ -228,7 +229,7 @@ input[type="number"] {
 }
 
 /* =========================================
-   PERFECTED UI FIXES (TOAST & CATEGORIES)
+   PERFECTED UI FIXES (TOAST & MODALS)
    ========================================= */
 
 #custom-toast {
@@ -307,11 +308,15 @@ input[type="number"] {
     100% { transform: scale(1); opacity: 1; }
 }
 
-/* --- CATEGORY DESKTOP (TABLE) & MOBILE (CARD) LAYOUT --- */
-#category-table-body { display: table-row-group !important; }
-#category-table-body tr { display: table-row !important; background: transparent !important; border: none !important; box-shadow: none !important; }
+/* --- CATEGORY & MANAGE BANKS DESKTOP (TABLE) & MOBILE (CARD) LAYOUT --- */
+#category-table-body,
+#manage-banks-table-body { display: table-row-group !important; }
 
-#category-table-body td { 
+#category-table-body tr,
+#manage-banks-table-body tr { display: table-row !important; background: transparent !important; border: none !important; box-shadow: none !important; }
+
+#category-table-body td,
+#manage-banks-table-body td { 
     display: table-cell !important; 
     padding: 12px 16px !important; 
     border-bottom: 1px solid var(--border-color) !important; 
@@ -319,14 +324,16 @@ input[type="number"] {
     vertical-align: middle !important;
 }
 
-/* Desktop FIX: Remove flex from TD, use standard table alignment to prevent vertical bleeding */
-#category-table-body td:last-child {
+#category-table-body td:last-child,
+#manage-banks-table-body td:last-child {
     text-align: right !important;
     white-space: nowrap !important;
 }
 
 #category-table-body .secondary-btn,
-#category-table-body .del-btn {
+#category-table-body .del-btn,
+#manage-banks-table-body .secondary-btn,
+#manage-banks-table-body .del-btn {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -334,20 +341,21 @@ input[type="number"] {
     padding: 6px 14px !important;
     font-size: 12px !important;
     border-radius: 6px !important;
-    margin: 0 0 0 8px !important; /* Space between buttons on desktop */
+    margin: 0 0 0 8px !important;
 }
 
 @media (max-width: 768px) {
-    /* Convert to beautiful mobile cards matching transactions */
-    #category-table-body {
+    #category-table-body,
+    #manage-banks-table-body {
         display: block !important;
         width: 100% !important;
     }
     
-    #category-table-body tr {
+    #category-table-body tr,
+    #manage-banks-table-body tr {
         display: flex !important;
         flex-direction: column !important;
-        width: 100% !important; /* Forces the card to stretch all the way across */
+        width: 100% !important;
         padding: 15px !important;
         margin-bottom: 12px !important;
         background: var(--card-bg) !important;
@@ -358,7 +366,8 @@ input[type="number"] {
         box-sizing: border-box !important;
     }
     
-    #category-table-body td:first-child { 
+    #category-table-body td:first-child,
+    #manage-banks-table-body td:first-child { 
         display: block !important;
         width: 100% !important;
         font-weight: 700 !important; 
@@ -373,7 +382,8 @@ input[type="number"] {
         white-space: normal !important;
     }
 
-    #category-table-body td:last-child {
+    #category-table-body td:last-child,
+    #manage-banks-table-body td:last-child {
         display: flex !important;
         flex-direction: row !important;
         gap: 10px !important;
@@ -386,21 +396,24 @@ input[type="number"] {
     }
     
     #category-table-body .secondary-btn,
-    #category-table-body .del-btn {
-        flex: 1 !important; /* Big equal buttons spanning the card */
+    #category-table-body .del-btn,
+    #manage-banks-table-body .secondary-btn,
+    #manage-banks-table-body .del-btn {
+        flex: 1 !important;
         margin: 0 !important;
         padding: 10px !important;
         font-size: 13px !important;
         border-radius: 8px !important;
     }
     
-    #category-table-body td::before { display: none !important; } 
+    #category-table-body td::before,
+    #manage-banks-table-body td::before { display: none !important; } 
 }
+
 /* ==========================================
    MOBILE-ONLY FIXES (Login Wall & Editor Form)
    ========================================== */
 @media (max-width: 768px) {
-    /* Fix 1: Prevent Sign-Up form from cutting off top buttons on phone screens */
     #global-login-wall {
         align-items: flex-start !important;
         padding: 15px 12px 40px 12px !important;
@@ -415,7 +428,6 @@ input[type="number"] {
         padding: 24px 18px !important;
     }
 
-    /* Fix 2: Remove left blank space in Editor Credentials on phone view */
     #editor-creds-form {
         align-items: stretch !important;
     }

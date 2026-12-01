@@ -21,7 +21,7 @@ if (sessionStorage.getItem('thunder_internal_reload') === 'true') {
     signOut(auth);
 }
 
-const API_URL = 'https://thunder-backend-esf1.onrender.com/api';
+const API_URL = 'https://YOUR-RENDER-APP.onrender.com/api';
 
 window.customAlert = function(message, type = 'info') {
     const toast = document.getElementById('custom-toast');
@@ -60,6 +60,65 @@ window.customConfirm = function(message) {
     });
 };
 
+window.customPrompt = function({ title = 'Rename', message = '', inputLabel = 'New Name', defaultValue = '', requirePassword = false }) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('custom-prompt-modal');
+        const form = document.getElementById('custom-prompt-form');
+        const titleEl = document.getElementById('prompt-title');
+        const msgEl = document.getElementById('prompt-message');
+        const labelEl = document.getElementById('prompt-input-label');
+        const inputEl = document.getElementById('prompt-input');
+        const passGroup = document.getElementById('prompt-password-group');
+        const passEl = document.getElementById('prompt-password');
+        const cancelBtn = document.getElementById('prompt-cancel-btn');
+
+        if (!modal || !form) return resolve(null);
+
+        titleEl.innerText = title;
+        msgEl.innerHTML = message;
+        labelEl.innerText = inputLabel;
+        inputEl.value = defaultValue;
+
+        if (requirePassword) {
+            passGroup.style.display = 'block';
+            passEl.required = true;
+            passEl.value = '';
+        } else {
+            passGroup.style.display = 'none';
+            passEl.required = false;
+            passEl.value = '';
+        }
+
+        modal.style.display = 'flex';
+        setTimeout(() => {
+            inputEl.focus();
+            inputEl.select();
+        }, 50);
+
+        const cleanup = () => {
+            modal.style.display = 'none';
+            form.removeEventListener('submit', handleSubmit);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        const handleSubmit = (e) => {
+            e.preventDefault();
+            const val = inputEl.value.trim();
+            const pass = passEl.value.trim();
+            cleanup();
+            resolve({ value: val, password: pass });
+        };
+
+        const handleCancel = () => {
+            cleanup();
+            resolve(null);
+        };
+
+        form.addEventListener('submit', handleSubmit);
+        cancelBtn.addEventListener('click', handleCancel);
+    });
+};
+
 const blockText = (elementId) => {
     const el = document.getElementById(elementId);
     if(el) {
@@ -76,8 +135,33 @@ const blockText = (elementId) => {
 
 blockText('amount');
 blockText('edit-amount');
-blockText('opening-cash');
-blockText('opening-bank');
+blockText('split-expense');
+blockText('split-payment');
+blockText('edit-split-expense');
+blockText('edit-split-payment');
+
+const safeSubmit = (formId, asyncLogic) => {
+    const form = document.getElementById(formId);
+    if (form) {
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            if (form.dataset.submitting === 'true') return;
+            form.dataset.submitting = 'true';
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                await asyncLogic(e);
+            } catch (err) {
+                customAlert(`${err.message}`, "error");
+            } finally {
+                form.dataset.submitting = 'false';
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        };
+    }
+};
 
 const ALLOWED_EMAIL_DOMAINS = [
     'gmail.com', 'googlemail.com',
@@ -127,12 +211,40 @@ function resetLogoutTimer() {
 
 let isAdminUnlocked = false; 
 let currentUserToken = null; 
+let savedEditorPassword = '';
+let savedOpeningBank = 0;
 
 let masterTransactions = [];
 let masterAuditLogs = [];
 let currentFilteredData = []; 
 
 let currentWeekStartDay = 1; 
+window.customBanks = []; 
+let selectedBankStatement = '';
+
+function getBankName(b) {
+    return b && b.includes('::') ? b.split('::')[0] : b;
+}
+function getBankBalance(b) {
+    return b && b.includes('::') ? (Number(b.split('::')[1]) || 0) : 0;
+}
+function getPrimaryBankName() {
+    return (window.customBanks && window.customBanks.length > 0) ? getBankName(window.customBanks[0]) : 'Bank Account';
+}
+function resolveAccount(acc) {
+    if (acc === 'Bank Account' && window.customBanks && window.customBanks.length > 0) {
+        return getPrimaryBankName();
+    }
+    return acc || '';
+}
+function getContraDestination(t) {
+    if (!t) return '';
+    let dest = '';
+    if (t.toAccount) dest = t.toAccount;
+    else if (t.type === 'Contra' && t.category) dest = t.category;
+    else dest = t.account === 'Cash' ? getPrimaryBankName() : 'Cash';
+    return resolveAccount(dest);
+}
 
 let currentPage = 1;
 const rowsPerPage = 50;
@@ -207,7 +319,7 @@ window.openTab = function(evt, tabName) {
     for (let i = 0; i < tabBtns.length; i++) tabBtns[i].classList.remove("active");
     
     document.getElementById(tabName).classList.add("active");
-    evt.currentTarget.classList.add("active");
+    if (evt && evt.currentTarget) evt.currentTarget.classList.add("active");
 
     updateCommandBar(tabName);
 
@@ -226,6 +338,48 @@ window.openTab = function(evt, tabName) {
         processAndRenderTables();
     }
 };
+
+window.openBankStatement = function(evt, encodedBankName) {
+    const bankName = decodeURIComponent(encodedBankName);
+    selectedBankStatement = bankName;
+    const titleEl = document.getElementById('bank-statement-title');
+    if (titleEl) {
+        titleEl.innerText = bankName === 'Bank Account' ? 'Bank Statement' : `${bankName} Statement`;
+    }
+    currentPage = 1;
+    openTab(evt, 'bank-section');
+    if (typeof toggleMobileMenu === 'function') toggleMobileMenu(true);
+};
+
+function renderBankNavLinks() {
+    const container = document.getElementById('dynamic-bank-nav-links');
+    if (!container) return;
+
+    const banksToRender = (window.customBanks && window.customBanks.length > 0)
+        ? window.customBanks.map(b => getBankName(b))
+        : ['Bank Account'];
+
+    const isBankTabActive = document.getElementById('bank-section')?.classList.contains('active');
+    if (!selectedBankStatement || !banksToRender.includes(selectedBankStatement)) {
+        selectedBankStatement = banksToRender[0];
+    }
+
+    const titleEl = document.getElementById('bank-statement-title');
+    if (titleEl) {
+        titleEl.innerText = selectedBankStatement === 'Bank Account' ? 'Bank Statement' : `${selectedBankStatement} Statement`;
+    }
+
+    container.innerHTML = '';
+    banksToRender.forEach(bankName => {
+        const label = bankName === 'Bank Account' ? 'Bank Statement' : `${bankName} Statement`;
+        const activeClass = (isBankTabActive && selectedBankStatement === bankName) ? ' active' : '';
+        const btn = document.createElement('button');
+        btn.className = `tab-btn${activeClass}`;
+        btn.innerHTML = `🏦 ${label}`;
+        btn.onclick = (e) => openBankStatement(e, encodeURIComponent(bankName));
+        container.appendChild(btn);
+    });
+}
 
 window.changeGlobalSort = function(val) {
     let activeTab = 'expense-section'; 
@@ -252,7 +406,12 @@ function updateSubFilterUI(tabId, viewName) {
     if (!container) return;
     
     if (viewName === 'Category' || viewName === 'Category Month') {
-        let cats = [...new Set(masterTransactions.map(t => t.category).filter(Boolean))].sort();
+        let cats = [...new Set(
+            masterTransactions
+                .filter(t => t.type === 'Expense' || t.type === 'Partly Expense')
+                .map(t => t.category)
+                .filter(Boolean)
+        )].sort();
         let catOptions = `<option value="">Select Category...</option>`;
         cats.forEach(c => catOptions += `<option value="${c}">${c}</option>`);
         container.innerHTML = `<select class="sub-filter-select" onchange="changeSubFilter('${tabId}', this.value)">${catOptions}</select>`;
@@ -296,6 +455,85 @@ window.saveWeekStartDay = async function() {
     }
 }
 
+function populateAccountDropdowns() {
+    const accountEl = document.getElementById('account');
+    const editAccountEl = document.getElementById('edit-account');
+    const toAccountEl = document.getElementById('to-account');
+    const editToAccountEl = document.getElementById('edit-to-account');
+    
+    let html = `<option value="">Select Account...</option><option value="Cash">Cash</option>`;
+    let toHtml = `<option value="">Select Destination Account...</option><option value="Cash">Cash</option>`;
+    
+    if (!window.customBanks || window.customBanks.length === 0) {
+        html += `<option value="Bank Account">Bank</option>`;
+        toHtml += `<option value="Bank Account">Bank</option>`;
+    } else {
+        window.customBanks.forEach(b => {
+            const name = getBankName(b);
+            html += `<option value="${name}">${name}</option>`;
+            toHtml += `<option value="${name}">${name}</option>`;
+        });
+    }
+    
+    if(accountEl) accountEl.innerHTML = html;
+    if(editAccountEl) editAccountEl.innerHTML = html;
+    if(toAccountEl) toAccountEl.innerHTML = toHtml;
+    if(editToAccountEl) editToAccountEl.innerHTML = toHtml;
+}
+
+// -------------------------------------------------------------
+// DYNAMIC MASTER BALANCES RENDERER
+// -------------------------------------------------------------
+function renderMasterBalancesUI(settings) {
+    const container = document.getElementById('dynamic-balances-container');
+    if (!container) return;
+    
+    const currentCash = settings?.openingCash || 0;
+    
+    let html = `
+        <div class="flex-1" style="min-width: 140px; margin-bottom: 10px;">
+            <label style="margin-top:0;">Cash (₹)</label>
+            <input type="text" inputmode="decimal" id="opening-cash" value="${currentCash}" required>
+        </div>
+    `;
+
+    if (!window.customBanks || window.customBanks.length === 0) {
+        const currentBank = settings?.openingBank || 0;
+        html += `
+            <div class="flex-1" style="min-width: 140px; margin-bottom: 10px;">
+                <label style="margin-top:0;">Bank Account (₹)</label>
+                <input type="text" inputmode="decimal" id="opening-bank-default" value="${currentBank}" required>
+            </div>
+        `;
+    } else {
+        window.customBanks.forEach((b) => {
+            const name = getBankName(b);
+            const bal = getBankBalance(b);
+            html += `
+                <div class="flex-1" style="min-width: 140px; margin-bottom: 10px;">
+                    <label style="margin-top:0;">${name} (₹)</label>
+                    <input type="text" inputmode="decimal" class="dynamic-bank-input" data-bank-name="${name}" value="${bal}" required>
+                </div>
+            `;
+        });
+    }
+    
+    container.innerHTML = html;
+    
+    blockText('opening-cash');
+    if(document.getElementById('opening-bank-default')) blockText('opening-bank-default');
+    
+    document.querySelectorAll('.dynamic-bank-input').forEach(el => {
+        el.addEventListener('input', function() {
+            let val = this.value.replace(/[^0-9.]/g, '');
+            const parts = val.split('.');
+            if(parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+            this.value = val;
+        });
+    });
+}
+
+
 async function loadData() {
     enforceDateRules(); 
     resetLogoutTimer(); 
@@ -317,7 +555,7 @@ async function loadData() {
         const catRes = await fetch(`${API_URL}/categories`, { headers: getAuthHeaders() });
         const categories = catRes.ok ? await catRes.json() : [];
 
-        let settings = { openingCash: 0, openingBank: 0, weekStartDay: 1 }; 
+        let settings = { openingCash: 0, openingBank: 0, weekStartDay: 1, customBanks: [] }; 
         const setRes = await fetch(`${API_URL}/settings`, { headers: getAuthHeaders() });
         if (setRes.ok) {
             const fetchedSettings = await setRes.json();
@@ -325,12 +563,18 @@ async function loadData() {
         }
 
         try {
+            savedEditorPassword = settings.editorPassword || '';
+            savedOpeningBank = Number(settings.openingBank) || 0;
+            window.customBanks = settings.customBanks || [];
+            populateAccountDropdowns();
+            renderBanksUI();
+            renderBankNavLinks();
+            renderMasterBalancesUI(settings);
+
             currentWeekStartDay = settings.weekStartDay !== undefined ? parseInt(settings.weekStartDay) : 1;
             const weekEl = document.getElementById('week-start-day');
             if (weekEl) weekEl.value = currentWeekStartDay;
 
-            if (document.getElementById('opening-cash')) document.getElementById('opening-cash').value = settings.openingCash || 0;
-            if (document.getElementById('opening-bank')) document.getElementById('opening-bank').value = settings.openingBank || 0;
             if (settings.profileUsername || settings.profileFullname || settings.profilePhone) {
                 const dbUser = settings.profileUsername || document.getElementById('profile-username').innerText;
                 const dbName = settings.profileFullname || document.getElementById('profile-fullname').innerText;
@@ -383,37 +627,72 @@ async function loadData() {
     }
 }
 
+let calculatedBankBalances = {};
+
 function calculateBalances(transactions, settings) {
     let currentCash = (settings && settings.openingCash) ? Number(settings.openingCash) : 0;
-    let currentBank = (settings && settings.openingBank) ? Number(settings.openingBank) : 0;
-
-    if (isNaN(currentCash)) currentCash = 0;
-    if (isNaN(currentBank)) currentBank = 0;
+    
+    calculatedBankBalances = {};
+    const banksToTrack = window.customBanks && window.customBanks.length > 0 
+        ? window.customBanks.map(b => getBankName(b)) 
+        : ['Bank Account'];
+    
+    if (window.customBanks && window.customBanks.length > 0) {
+        window.customBanks.forEach(b => {
+            calculatedBankBalances[getBankName(b)] = getBankBalance(b);
+        });
+    } else {
+        calculatedBankBalances['Bank Account'] = (settings && settings.openingBank) ? Number(settings.openingBank) : 0;
+    }
 
     transactions.forEach(t => {
         if (!t || !t.date) return; 
         const amt = Number(t.amount) || 0; 
-        const acc = t.account || '';        
+        const acc = resolveAccount(t.account);        
 
         if (t.type === 'Receipt') { 
             if (acc === 'Cash') currentCash += amt; 
-            if (acc === 'Bank Account') currentBank += amt; 
+            else if (calculatedBankBalances[acc] !== undefined) calculatedBankBalances[acc] += amt; 
         } 
-        else if (t.type === 'Expense' || t.type === 'Payment') { 
+        else if (t.type === 'Expense' || t.type === 'Payment' || t.type === 'Partly Expense') { 
             if (acc === 'Cash') currentCash -= amt; 
-            if (acc === 'Bank Account') currentBank -= amt; 
+            else if (calculatedBankBalances[acc] !== undefined) calculatedBankBalances[acc] -= amt; 
         } 
         else if (t.type === 'Contra') { 
-            if (acc === 'Cash') { currentCash -= amt; currentBank += amt; } 
-            else if (acc === 'Bank Account') { currentBank -= amt; currentCash += amt; } 
+            const dest = getContraDestination(t);
+            if (acc === 'Cash') currentCash -= amt;
+            else if (calculatedBankBalances[acc] !== undefined) calculatedBankBalances[acc] -= amt;
+            if (dest === 'Cash') currentCash += amt;
+            else if (calculatedBankBalances[dest] !== undefined) calculatedBankBalances[dest] += amt;
         }
     });
 
-    const cashEl = document.getElementById('live-cash') || document.getElementById('dash-cash');
-    const bankEl = document.getElementById('live-bank') || document.getElementById('dash-bank');
+    let dashHtml = `
+        <div class="balance-card cash-card">
+            <p class="balance-title">Total Cash Balance</p>
+            <p class="balance-amount">₹<span id="live-cash">${currentCash.toLocaleString('en-IN')}</span></p>
+        </div>
+    `;
+    
+    banksToTrack.forEach(bank => {
+        const bal = calculatedBankBalances[bank] || 0;
+        dashHtml += `
+            <div class="balance-card bank-card">
+                <p class="balance-title">Total ${bank} Balance</p>
+                <p class="balance-amount">₹<span>${bal.toLocaleString('en-IN')}</span></p>
+            </div>
+        `;
+    });
+    
+    dashHtml += `
+        <div class="balance-card" style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); color: white;">
+            <p class="balance-title">Expenses This Month</p>
+            <p class="balance-amount">₹<span id="dash-month-expense">0</span></p>
+        </div>
+    `;
 
-    if (cashEl) cashEl.innerText = currentCash.toLocaleString('en-IN');
-    if (bankEl) bankEl.innerText = currentBank.toLocaleString('en-IN');
+    const container = document.getElementById('dynamic-balance-container');
+    if (container) container.innerHTML = dashHtml;
 }
 
 function renderDashboard() {
@@ -431,11 +710,13 @@ function renderDashboard() {
 
     let monthExpenses = 0;
     let catTotals = {};
+    
     masterTransactions.forEach(t => {
         if (!t.date) return; 
-        if (t.type === 'Expense' && t.date.startsWith(currentMonthStr)) {
-            monthExpenses += Number(t.amount);
-            catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount);
+        if ((t.type === 'Expense' || t.type === 'Partly Expense') && t.date.startsWith(currentMonthStr)) {
+            let expensePortion = t.type === 'Partly Expense' ? Number(t.splitExpenseAmount || 0) : Number(t.amount);
+            monthExpenses += expensePortion;
+            catTotals[t.category] = (catTotals[t.category] || 0) + expensePortion;
         }
     });
     
@@ -472,7 +753,7 @@ function renderDashboard() {
         if (flowData[monthKey]) {
             let amt = Number(t.amount);
             if (t.type === 'Receipt') flowData[monthKey].in += amt;
-            if (t.type === 'Expense' || t.type === 'Payment') flowData[monthKey].out += amt; 
+            if (t.type === 'Expense' || t.type === 'Payment' || t.type === 'Partly Expense') flowData[monthKey].out += amt; 
         }
     });
 
@@ -515,11 +796,24 @@ function processAndRenderTables() {
     const currentYear = today.getFullYear();
     const startDay = currentWeekStartDay;
 
+    const primaryBank = getPrimaryBankName();
+    const targetBank = selectedBankStatement || primaryBank;
+
     let filteredTx = masterTransactions.filter(t => {
         if (!t.date) return false; 
-        if (activeTab === 'expense-section' && t.type !== 'Expense') return false;
-        if (activeTab === 'cash-section' && !(t.account === 'Cash' || t.type === 'Contra')) return false;
-if (activeTab === 'bank-section' && !(t.account === 'Bank Account' || t.type === 'Contra')) return false;
+        const resolvedAcc = resolveAccount(t.account);
+
+        if (activeTab === 'expense-section' && (t.type !== 'Expense' && t.type !== 'Partly Expense')) return false;
+        if (activeTab === 'cash-section') {
+            const isDirectCash = resolvedAcc === 'Cash';
+            const isContraToCash = (t.type === 'Contra' && getContraDestination(t) === 'Cash');
+            if (!isDirectCash && !isContraToCash) return false;
+        }
+        if (activeTab === 'bank-section') {
+            const isDirectBank = resolvedAcc === targetBank;
+            const isContraToBank = (t.type === 'Contra' && getContraDestination(t) === targetBank);
+            if (!isDirectBank && !isContraToBank) return false;
+        }
 
         const tDate = new Date(t.date);
         if (currentView === 'This Month' || currentView === 'Category Month') {
@@ -610,10 +904,13 @@ window.exportTabToPDF = function() {
         return customAlert("Please navigate to a Ledger, Statement, or Search tab to export data.", "warning");
     }
 
+    const primaryBank = getPrimaryBankName();
+    const targetBank = selectedBankStatement || primaryBank;
+
     let tabTitle = "Ledger Export";
     if(activeTab === 'expense-section') tabTitle = "Expense Ledger";
     if(activeTab === 'cash-section') tabTitle = "Cash Statement";
-    if(activeTab === 'bank-section') tabTitle = "Bank Statement";
+    if(activeTab === 'bank-section') tabTitle = targetBank === 'Bank Account' ? "Bank Statement" : `${targetBank} Statement`;
     if(activeTab === 'audit-section') tabTitle = "Audit Trail Security Log";
     if(activeTab === 'search-section') tabTitle = "Custom Search Results";
     
@@ -642,8 +939,9 @@ window.exportTabToPDF = function() {
         head = [['Date', 'Particulars', 'Category', 'Account', 'Amount', 'Note']];
         let totalExp = 0;
         body = currentFilteredData.map(t => {
-            totalExp += Number(t.amount);
-            return [t.date, t.particulars, t.category || '-', t.account, `Rs. ${t.amount.toLocaleString('en-IN')}`, t.notes || '-'];
+            const expAmt = t.type === 'Partly Expense' ? Number(t.splitExpenseAmount || 0) : Number(t.amount);
+            totalExp += expAmt;
+            return [t.date, t.particulars, t.category || '-', resolveAccount(t.account), `Rs. ${expAmt.toLocaleString('en-IN')}`, t.notes || '-'];
         });
         foot = [['', '', '', 'TOTAL EXPENSES:', `Rs. ${totalExp.toLocaleString('en-IN')}`, '']];
     } 
@@ -652,7 +950,15 @@ window.exportTabToPDF = function() {
         let totalIn = 0;
         let totalOut = 0;
         body = currentFilteredData.map(t => {
-            let isInc = (t.type === 'Receipt' && t.account === (activeTab === 'cash-section' ? 'Cash' : 'Bank Account')) || (t.type === 'Contra' && t.account === (activeTab === 'cash-section' ? 'Bank Account' : 'Cash'));
+            const resolvedAcc = resolveAccount(t.account);
+            let isInc = false;
+            if (activeTab === 'cash-section') {
+                if (t.type === 'Receipt' && resolvedAcc === 'Cash') isInc = true;
+                if (t.type === 'Contra' && getContraDestination(t) === 'Cash') isInc = true; 
+            } else {
+                if (t.type === 'Receipt' && resolvedAcc === targetBank) isInc = true;
+                if (t.type === 'Contra' && getContraDestination(t) === targetBank) isInc = true; 
+            }
             if (isInc) totalIn += Number(t.amount); else totalOut += Number(t.amount);
             let typeStr = isInc ? 'IN' : 'OUT';
             return [t.date, t.particulars, t.type, `Rs. ${t.amount.toLocaleString('en-IN')} (${typeStr})`, t.notes || '-'];
@@ -668,8 +974,10 @@ window.exportTabToPDF = function() {
         body = currentFilteredData.map(t => {
             let amt = Number(t.amount) || 0;
             if (t.type === 'Receipt') searchIn += amt;
-            if (t.type === 'Expense' || t.type === 'Payment') searchOut += amt;
-            return [t.date, t.particulars, t.type, t.account, `Rs. ${t.amount.toLocaleString('en-IN')}`]
+            if (t.type === 'Expense' || t.type === 'Payment' || t.type === 'Partly Expense') searchOut += amt;
+            const resolvedAcc = resolveAccount(t.account);
+            const accDisplay = t.type === 'Contra' ? `${resolvedAcc} -> ${getContraDestination(t)}` : resolvedAcc;
+            return [t.date, t.particulars, t.type, accDisplay, `Rs. ${t.amount.toLocaleString('en-IN')}`]
         });
         foot = [['', '', 'SEARCH TOTALS:', `IN: Rs. ${searchIn.toLocaleString('en-IN')}`, `OUT: Rs. ${searchOut.toLocaleString('en-IN')}`]];
     }
@@ -709,33 +1017,33 @@ window.exportTabToPDF = function() {
     }
 
     doc.autoTable({
-		startY: 42,
-		head: head,
-		body: body,
-		foot: foot,
-		theme: 'grid',
-		styles: { font: 'helvetica', fontSize: 10 },
-		headStyles: { fillColor: [102, 126, 234] },
-		footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
-	});
+        startY: 42,
+        head: head,
+        body: body,
+        foot: foot,
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 10 },
+        headStyles: { fillColor: [102, 126, 234] },
+        footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
+    });
 
-	const fileName = `Thunder_${tabTitle.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
-	if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-		try {
-			const pdfBase64 = doc.output('datauristring').split(',')[1];
-			window.Capacitor.Plugins.Filesystem.writeFile({
-				path: fileName,
-				data: pdfBase64,
-				directory: 'DOCUMENTS'
-			}).then(() => {
-				customAlert("PDF saved to your phone's Documents folder!", "success");
-			}).catch(e => {
-				customAlert("Please run: npm install @capacitor/filesystem", "error");
-			});
-		} catch(e) { doc.save(fileName); }
-	} else {
-		doc.save(fileName);
-	}
+    const fileName = `Thunder_${tabTitle.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
+    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+        try {
+            const pdfBase64 = doc.output('datauristring').split(',')[1];
+            window.Capacitor.Plugins.Filesystem.writeFile({
+                path: fileName,
+                data: pdfBase64,
+                directory: 'DOCUMENTS'
+            }).then(() => {
+                customAlert("PDF saved to your phone's Documents folder!", "success");
+            }).catch(e => {
+                customAlert("Please run: npm install @capacitor/filesystem", "error");
+            });
+        } catch(e) { doc.save(fileName); }
+    } else {
+        doc.save(fileName);
+    }
 }
 
 window.generateMasterPDF = function() {
@@ -751,9 +1059,12 @@ window.generateMasterPDF = function() {
     let exportData = masterTransactions.filter(t => t.date && t.date >= start && t.date <= end);
     exportData.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-    const expenseList = exportData.filter(t => t.type === 'Expense');
-    const cashList = exportData.filter(t => t.account === 'Cash' || t.type === 'Contra');
-    const bankList = exportData.filter(t => t.account === 'Bank Account' || t.type === 'Contra');
+    const expenseList = exportData.filter(t => t.type === 'Expense' || t.type === 'Partly Expense');
+    const cashList = exportData.filter(t => resolveAccount(t.account) === 'Cash' || (t.type === 'Contra' && getContraDestination(t) === 'Cash'));
+
+    const banksToExport = (window.customBanks && window.customBanks.length > 0)
+        ? window.customBanks.map(b => getBankName(b))
+        : ['Bank Account'];
 
     const auditList = masterAuditLogs.filter(log => {
         const origDate = log.originalData?.date || '';
@@ -771,25 +1082,31 @@ window.generateMasterPDF = function() {
 
     let totalExp = 0;
     const expBody = expenseList.map(t => {
-        const amt = Number(t.amount) || 0;
+        const amt = t.type === 'Partly Expense' ? Number(t.splitExpenseAmount || 0) : Number(t.amount || 0);
         totalExp += amt;
-        return [t.date, t.particulars, t.category || '-', t.account, `Rs. ${amt.toLocaleString('en-IN')}`, t.notes || '-'];
+        return [t.date, t.particulars, t.category || '-', resolveAccount(t.account), `Rs. ${amt.toLocaleString('en-IN')}`, t.notes || '-'];
     });
 
     let cashIn = 0, cashOut = 0;
     const cashBody = cashList.map(t => {
         const amt = Number(t.amount) || 0;
-        const isInc = (t.type === 'Receipt' && t.account === 'Cash') || (t.type === 'Contra' && t.account === 'Bank Account');
+        const resolvedAcc = resolveAccount(t.account);
+        const isInc = (t.type === 'Receipt' && resolvedAcc === 'Cash') || (t.type === 'Contra' && getContraDestination(t) === 'Cash');
         if (isInc) cashIn += amt; else cashOut += amt;
         return [t.date, t.particulars, t.type, `Rs. ${amt.toLocaleString('en-IN')} (${isInc ? 'IN' : 'OUT'})`, t.notes || '-'];
     });
 
-    let bankIn = 0, bankOut = 0;
-    const bankBody = bankList.map(t => {
-        const amt = Number(t.amount) || 0;
-        const isInc = (t.type === 'Receipt' && t.account === 'Bank Account') || (t.type === 'Contra' && t.account === 'Cash');
-        if (isInc) bankIn += amt; else bankOut += amt;
-        return [t.date, t.particulars, t.type, `Rs. ${amt.toLocaleString('en-IN')} (${isInc ? 'CR.' : 'DR.'})`, t.notes || '-'];
+    const perBankReports = banksToExport.map(bankName => {
+        const bList = exportData.filter(t => resolveAccount(t.account) === bankName || (t.type === 'Contra' && getContraDestination(t) === bankName));
+        let bIn = 0, bOut = 0;
+        const bBody = bList.map(t => {
+            const amt = Number(t.amount) || 0;
+            const resolvedAcc = resolveAccount(t.account);
+            const isInc = (t.type === 'Receipt' && resolvedAcc === bankName) || (t.type === 'Contra' && getContraDestination(t) === bankName);
+            if (isInc) bIn += amt; else bOut += amt;
+            return [t.date, t.particulars, t.type, `Rs. ${amt.toLocaleString('en-IN')} (${isInc ? 'CR.' : 'DR.'})`, t.notes || '-'];
+        });
+        return { bankName, list: bList, body: bBody, totalIn: bIn, totalOut: bOut };
     });
 
     const auditBody = auditList.map(log => {
@@ -836,15 +1153,23 @@ window.generateMasterPDF = function() {
     doc.text(`Account Holder: ${userDisplay} (${userEmail})`, 14, 25);
     doc.text(`Reporting Period: ${start} to ${end}   |   Generated On: ${new Date().toLocaleString()}`, 14, 31);
 
+    const summaryRows = [
+        ['Expense Ledger', `${expenseList.length}`, '-', `Rs. ${totalExp.toLocaleString('en-IN')}`, `Rs. -${totalExp.toLocaleString('en-IN')}`],
+        ['Cash Statement', `${cashList.length}`, `Rs. ${cashIn.toLocaleString('en-IN')}`, `Rs. ${cashOut.toLocaleString('en-IN')}`, `Rs. ${(cashIn - cashOut).toLocaleString('en-IN')}`],
+        ...perBankReports.map(r => [
+            r.bankName === 'Bank Account' ? 'Bank Statement' : `${r.bankName} Statement`,
+            `${r.list.length}`,
+            `Rs. ${r.totalIn.toLocaleString('en-IN')}`,
+            `Rs. ${r.totalOut.toLocaleString('en-IN')}`,
+            `Rs. ${(r.totalIn - r.totalOut).toLocaleString('en-IN')}`
+        ]),
+        ['Audit Trail Log', `${auditList.length} Events`, '-', '-', 'Security Verified']
+    ];
+
     doc.autoTable({
         startY: 36,
         head: [['Ledger Section', 'Records', 'Total Inflow / Credit', 'Total Outflow / Debit', 'Net Period Position']],
-        body: [
-            ['Expense Ledger', `${expenseList.length}`, '-', `Rs. ${totalExp.toLocaleString('en-IN')}`, `Rs. -${totalExp.toLocaleString('en-IN')}`],
-            ['Cash Statement', `${cashList.length}`, `Rs. ${cashIn.toLocaleString('en-IN')}`, `Rs. ${cashOut.toLocaleString('en-IN')}`, `Rs. ${(cashIn - cashOut).toLocaleString('en-IN')}`],
-            ['Bank Statement', `${bankList.length}`, `Rs. ${bankIn.toLocaleString('en-IN')}`, `Rs. ${bankOut.toLocaleString('en-IN')}`, `Rs. ${(bankIn - bankOut).toLocaleString('en-IN')}`],
-            ['Audit Trail Log', `${auditList.length} Events`, '-', '-', 'Security Verified']
-        ],
+        body: summaryRows,
         theme: 'grid',
         styles: { font: 'helvetica', fontSize: 9 },
         headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] }
@@ -862,7 +1187,8 @@ window.generateMasterPDF = function() {
         return y + 4;
     };
 
-    let startY = addSectionTitle(`1. EXPENSE LEDGER (${start} to ${end})`, [239, 68, 68]);
+    let sectionNum = 1;
+    let startY = addSectionTitle(`${sectionNum++}. EXPENSE LEDGER (${start} to ${end})`, [239, 68, 68]);
     doc.autoTable({
         startY: startY,
         head: [['Date', 'Particulars', 'Category', 'Account', 'Amount', 'Notes']],
@@ -874,7 +1200,7 @@ window.generateMasterPDF = function() {
         footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
     });
 
-    startY = addSectionTitle(`2. CASH STATEMENT (${start} to ${end})`, [16, 185, 129]);
+    startY = addSectionTitle(`${sectionNum++}. CASH STATEMENT (${start} to ${end})`, [16, 185, 129]);
     doc.autoTable({
         startY: startY,
         head: [['Date', 'Particulars', 'Transaction Type', 'Amount (IN / OUT)', 'Notes']],
@@ -886,46 +1212,49 @@ window.generateMasterPDF = function() {
         footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
     });
 
-    startY = addSectionTitle(`3. BANK STATEMENT (${start} to ${end})`, [59, 130, 246]);
-    doc.autoTable({
-        startY: startY,
-        head: [['Date', 'Particulars', 'Transaction Type', 'Amount (CR. / DR.)', 'Notes']],
-        body: bankBody.length ? bankBody : [['-', 'No bank transactions in this period', '-', '-', '-']],
-        foot: [['', '', 'BANK TOTALS:', `CR: Rs.${bankIn.toLocaleString('en-IN')}  |  DR: Rs.${bankOut.toLocaleString('en-IN')}  |  NET: Rs.${(bankIn - bankOut).toLocaleString('en-IN')}`, '']],
-        theme: 'grid',
-        styles: { font: 'helvetica', fontSize: 9 },
-        headStyles: { fillColor: [59, 130, 246] },
-        footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
+    perBankReports.forEach(r => {
+        const label = r.bankName === 'Bank Account' ? 'BANK STATEMENT' : `${r.bankName.toUpperCase()} STATEMENT`;
+        startY = addSectionTitle(`${sectionNum++}. ${label} (${start} to ${end})`, [59, 130, 246]);
+        doc.autoTable({
+            startY: startY,
+            head: [['Date', 'Particulars', 'Transaction Type', 'Amount (CR. / DR.)', 'Notes']],
+            body: r.body.length ? r.body : [['-', `No transactions for ${r.bankName} in this period`, '-', '-', '-']],
+            foot: [['', '', 'BANK TOTALS:', `CR: Rs.${r.totalIn.toLocaleString('en-IN')}  |  DR: Rs.${r.totalOut.toLocaleString('en-IN')}  |  NET: Rs.${(r.totalIn - r.totalOut).toLocaleString('en-IN')}`, '']],
+            theme: 'grid',
+            styles: { font: 'helvetica', fontSize: 9 },
+            headStyles: { fillColor: [59, 130, 246] },
+            footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' }
+        });
     });
 
-    startY = addSectionTitle(`4. AUDIT TRAIL & SECURITY LOG (${start} to ${end})`, [99, 102, 241]);
+    startY = addSectionTitle(`${sectionNum++}. AUDIT TRAIL & SECURITY LOG (${start} to ${end})`, [99, 102, 241]);
     doc.autoTable({
-		startY: startY,
-		head: [['Timestamp', 'Status / Action', 'Detailed Modification / Deletion Record']],
-		body: auditBody.length ? auditBody : [['-', 'CLEAN', 'No modifications or deletions recorded in this timeframe.']],
-		theme: 'grid',
-		styles: { font: 'helvetica', fontSize: 8.5 },
-		headStyles: { fillColor: [99, 102, 241] }
-	});
+        startY: startY,
+        head: [['Timestamp', 'Status / Action', 'Detailed Modification / Deletion Record']],
+        body: auditBody.length ? auditBody : [['-', 'CLEAN', 'No modifications or deletions recorded in this timeframe.']],
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 8.5 },
+        headStyles: { fillColor: [99, 102, 241] }
+    });
 
-	const fileName = `Thunder_Master_Report_${start}_to_${end}.pdf`;
-	if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-		try {
-			const pdfBase64 = doc.output('datauristring').split(',')[1];
-			window.Capacitor.Plugins.Filesystem.writeFile({
-				path: fileName,
-				data: pdfBase64,
-				directory: 'DOCUMENTS'
-			}).then(() => {
-				customAlert("Master Report saved to your phone's Documents folder!", "success");
-			}).catch(e => {
-				customAlert("Please run: npm install @capacitor/filesystem", "error");
-			});
-		} catch(e) { doc.save(fileName); customAlert("Exported!", "success"); }
-	} else {
-		doc.save(fileName);
-		customAlert("Complete Master Report with Ledgers & Audit Trail exported!", "success");
-	}
+    const fileName = `Thunder_Master_Report_${start}_to_${end}.pdf`;
+    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+        try {
+            const pdfBase64 = doc.output('datauristring').split(',')[1];
+            window.Capacitor.Plugins.Filesystem.writeFile({
+                path: fileName,
+                data: pdfBase64,
+                directory: 'DOCUMENTS'
+            }).then(() => {
+                customAlert("Master Report saved to your phone's Documents folder!", "success");
+            }).catch(e => {
+                customAlert("Please run: npm install @capacitor/filesystem", "error");
+            });
+        } catch(e) { doc.save(fileName); customAlert("Exported!", "success"); }
+    } else {
+        doc.save(fileName);
+        customAlert("Complete Master Report with Per-Bank Statements & Audit Trail exported!", "success");
+    }
 };
 
 window.cloneEntry = function(id) {
@@ -937,12 +1266,19 @@ window.cloneEntry = function(id) {
     document.getElementById('type').value = t.type;
     document.getElementById('particulars').value = t.particulars;
     document.getElementById('amount').value = t.amount;
-    document.getElementById('account').value = t.account;
+    document.getElementById('account').value = resolveAccount(t.account);
     document.getElementById('notes').value = t.notes || '';
     
     document.getElementById('type').dispatchEvent(new Event('change'));
-    if(t.type === 'Expense') {
+    if(t.type === 'Expense' || t.type === 'Partly Expense') {
         document.getElementById('category').value = t.category || '';
+    }
+    if (t.type === 'Partly Expense') {
+        document.getElementById('split-expense').value = t.splitExpenseAmount || 0;
+        document.getElementById('split-payment').value = t.splitPaymentAmount || 0;
+    }
+    if (t.type === 'Contra') {
+        document.getElementById('to-account').value = getContraDestination(t);
     }
 }
 
@@ -962,46 +1298,63 @@ function renderTables(transactions, auditLogs, activeTab) {
     let cashIn = 0, cashOut = 0;
     let bankIn = 0, bankOut = 0;
 
+    const primaryBank = getPrimaryBankName();
+    const targetBank = selectedBankStatement || primaryBank;
+
     transactions.forEach(t => {
-        const amt = Number(t.amount);
-        const editBtn = `<button class="edit-btn" onclick="openEditModal('${t._id}', '${t.date}', '${t.type}', '${encodeURIComponent(t.particulars)}', '${t.amount}', '${t.category || ''}', '${t.account}', '${encodeURIComponent(t.notes || '')}', '${t.recordedBy || 'System'}')">Edit</button>`;
+        const totalAmt = Number(t.amount);
+        const resolvedAcc = resolveAccount(t.account);
+        const destAcc = t.type === 'Contra' ? getContraDestination(t) : '';
+        
+        let editArgs = `'${t._id}', '${t.date}', '${t.type}', '${encodeURIComponent(t.particulars)}', '${t.amount}', '${t.category || ''}', '${encodeURIComponent(resolvedAcc)}', '${encodeURIComponent(t.notes || '')}', '${t.recordedBy || 'System'}', '${t.splitExpenseAmount || 0}', '${t.splitPaymentAmount || 0}', '${encodeURIComponent(destAcc)}'`;
+        
+        const editBtn = `<button class="edit-btn" onclick="openEditModal(${editArgs})">Edit</button>`;
         const cloneBtn = `<button class="secondary-btn" style="padding: 2px 6px; font-size: 10px; margin-right: 4px;" onclick="cloneEntry('${t._id}')" title="Clone Record">📋</button>`;
         const delBtn = isAdminUnlocked ? `<button class="del-btn" onclick="deleteEntry('${t._id}')">Delete</button>` : `<button class="del-btn" disabled style="opacity: 0.3; cursor:not-allowed;">Locked</button>`;
         const actionCell = `${cloneBtn} ${editBtn} ${delBtn}`;
 
         let displayNote = t.notes || '-';
 
-        if (activeTab === 'expense-section' && t.type === 'Expense') {
-            expenseTotal += amt;
-            document.getElementById('expense-table-body').innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Category">${t.category || '-'}</td><td data-label="Account">${t.account}</td><td data-label="Amount" style="font-weight: bold;">₹${t.amount}</td><td data-label="Note">${displayNote}</td><td data-label="Action">${actionCell}</td></tr>`;
+        if (activeTab === 'expense-section' && (t.type === 'Expense' || t.type === 'Partly Expense')) {
+            const expAmt = t.type === 'Partly Expense' ? Number(t.splitExpenseAmount || 0) : totalAmt;
+            expenseTotal += expAmt;
+            document.getElementById('expense-table-body').innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Category">${t.category || '-'}</td><td data-label="Account">${resolvedAcc}</td><td data-label="Amount" style="font-weight: bold;">₹${expAmt}</td><td data-label="Note">${displayNote}</td><td data-label="Action">${actionCell}</td></tr>`;
         }
         
-        if (activeTab === 'cash-section' && (t.account === 'Cash' || t.type === 'Contra')) {
-            let isCashIncrease = false;
-            if (t.type === 'Receipt' && t.account === 'Cash') isCashIncrease = true;
-            if (t.type === 'Contra' && t.account === 'Bank Account') isCashIncrease = true; 
-            if (isCashIncrease) cashIn += amt; else cashOut += amt;
+        if (activeTab === 'cash-section') {
+            const isDirectCash = resolvedAcc === 'Cash';
+            const isContraToCash = (t.type === 'Contra' && destAcc === 'Cash');
+            if (isDirectCash || isContraToCash) {
+                let isCashIncrease = false;
+                if (t.type === 'Receipt' && resolvedAcc === 'Cash') isCashIncrease = true;
+                if (isContraToCash) isCashIncrease = true; 
+                if (isCashIncrease) cashIn += totalAmt; else cashOut += totalAmt;
 
-            let amtStyle = isCashIncrease ? 'color: #10b981;' : 'color: #ef4444;';
-            const inOutBadge = isCashIncrease 
-                ? `<span style="background-color: rgba(16, 185, 129, 0.2); color: #059669; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">IN</span>`
-                : `<span style="background-color: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">OUT</span>`;
+                let amtStyle = isCashIncrease ? 'color: #10b981;' : 'color: #ef4444;';
+                const inOutBadge = isCashIncrease 
+                    ? `<span style="background-color: rgba(16, 185, 129, 0.2); color: #059669; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">IN</span>`
+                    : `<span style="background-color: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">OUT</span>`;
 
-            document.getElementById('cash-table-body').innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Type">${t.type}</td><td data-label="Amount" style="${amtStyle} font-weight: bold;">₹${t.amount} ${inOutBadge}</td><td data-label="Note">${displayNote}</td><td data-label="Action">${actionCell}</td></tr>`;
+                document.getElementById('cash-table-body').innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Type">${t.type}</td><td data-label="Amount" style="${amtStyle} font-weight: bold;">₹${totalAmt} ${inOutBadge}</td><td data-label="Note">${displayNote}</td><td data-label="Action">${actionCell}</td></tr>`;
+            }
         }
         
-        if (activeTab === 'bank-section' && (t.account === 'Bank Account' || t.type === 'Contra')) {
-            let isBankIncrease = false;
-            if (t.type === 'Receipt' && t.account === 'Bank Account') isBankIncrease = true;
-            if (t.type === 'Contra' && t.account === 'Cash') isBankIncrease = true; 
-            if (isBankIncrease) bankIn += amt; else bankOut += amt;
+        if (activeTab === 'bank-section') {
+            const isDirectBank = resolvedAcc === targetBank;
+            const isContraToBank = (t.type === 'Contra' && destAcc === targetBank);
+            if (isDirectBank || isContraToBank) {
+                let isBankIncrease = false;
+                if (t.type === 'Receipt' && resolvedAcc === targetBank) isBankIncrease = true;
+                if (isContraToBank) isBankIncrease = true; 
+                if (isBankIncrease) bankIn += totalAmt; else bankOut += totalAmt;
 
-            let bankAmtStyle = isBankIncrease ? 'color: #10b981;' : 'color: #ef4444;';
-            const drCrBadge = isBankIncrease 
-                ? `<span style="background-color: rgba(16, 185, 129, 0.2); color: #059669; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">CR.</span>`
-                : `<span style="background-color: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">DR.</span>`;
+                let bankAmtStyle = isBankIncrease ? 'color: #10b981;' : 'color: #ef4444;';
+                const drCrBadge = isBankIncrease 
+                    ? `<span style="background-color: rgba(16, 185, 129, 0.2); color: #059669; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">CR.</span>`
+                    : `<span style="background-color: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 8px;">DR.</span>`;
 
-            document.getElementById('bank-table-body').innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Type">${t.type}</td><td data-label="Amount" style="${bankAmtStyle} font-weight: bold;">₹${t.amount} ${drCrBadge}</td><td data-label="Note">${displayNote}</td><td data-label="Action">${actionCell}</td></tr>`;
+                document.getElementById('bank-table-body').innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Type">${t.type}</td><td data-label="Amount" style="${bankAmtStyle} font-weight: bold;">₹${totalAmt} ${drCrBadge}</td><td data-label="Note">${displayNote}</td><td data-label="Action">${actionCell}</td></tr>`;
+            }
         }
     });
 
@@ -1107,11 +1460,14 @@ window.runUniversalSearch = function() {
     }
 
     let results = masterTransactions.filter(t => {
+        const resolvedAcc = resolveAccount(t.account);
+        const destAcc = t.type === 'Contra' ? getContraDestination(t) : '';
         let matchesQuery = query === '' || 
             (t.particulars && t.particulars.toLowerCase().includes(query)) ||
             (t.notes && t.notes.toLowerCase().includes(query)) ||
             (t.category && t.category.toLowerCase().includes(query)) ||
-            (t.account && t.account.toLowerCase().includes(query)) ||
+            (resolvedAcc && resolvedAcc.toLowerCase().includes(query)) ||
+            (destAcc && destAcc.toLowerCase().includes(query)) ||
             (t.amount && t.amount.toString().includes(query));
 
         let matchesType = type === '' || t.type === type;
@@ -1142,14 +1498,19 @@ window.runUniversalSearch = function() {
     results.forEach(t => {
         const amt = Number(t.amount) || 0;
         if (t.type === 'Receipt') searchIn += amt;
-        else if (t.type === 'Expense' || t.type === 'Payment') searchOut += amt;
+        else if (t.type === 'Expense' || t.type === 'Payment' || t.type === 'Partly Expense') searchOut += amt;
 
-        const editBtn = `<button class="edit-btn" onclick="openEditModal('${t._id}', '${t.date}', '${t.type}', '${encodeURIComponent(t.particulars)}', '${t.amount}', '${t.category || ''}', '${t.account}', '${encodeURIComponent(t.notes || '')}', '${t.recordedBy || 'System'}')">Edit</button>`;
+        const resolvedAcc = resolveAccount(t.account);
+        const destAcc = t.type === 'Contra' ? getContraDestination(t) : '';
+        let editArgs = `'${t._id}', '${t.date}', '${t.type}', '${encodeURIComponent(t.particulars)}', '${t.amount}', '${t.category || ''}', '${encodeURIComponent(resolvedAcc)}', '${encodeURIComponent(t.notes || '')}', '${t.recordedBy || 'System'}', '${t.splitExpenseAmount || 0}', '${t.splitPaymentAmount || 0}', '${encodeURIComponent(destAcc)}'`;
+
+        const editBtn = `<button class="edit-btn" onclick="openEditModal(${editArgs})">Edit</button>`;
         const delBtn = isAdminUnlocked ? `<button class="del-btn" onclick="deleteEntry('${t._id}')">Delete</button>` : `<button class="del-btn" disabled style="opacity: 0.3; cursor:not-allowed;">Locked</button>`;
         const actionCell = `${editBtn} ${delBtn}`;
-        let amtColor = t.type === 'Receipt' ? '#10b981' : ((t.type === 'Expense' || t.type === 'Payment') ? '#ef4444' : 'inherit');
+        let amtColor = t.type === 'Receipt' ? '#10b981' : ((t.type === 'Expense' || t.type === 'Payment' || t.type === 'Partly Expense') ? '#ef4444' : 'inherit');
+        const accDisplay = t.type === 'Contra' ? `${resolvedAcc} ➔ ${destAcc}` : resolvedAcc;
         
-        tbody.innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Type">${t.type}</td><td data-label="Account">${t.account}</td><td data-label="Amount" style="color: ${amtColor}; font-weight: bold;">₹${t.amount}</td><td data-label="Action">${actionCell}</td></tr>`;
+        tbody.innerHTML += `<tr><td data-label="Date">${t.date}</td><td data-label="Particulars">${t.particulars}</td><td data-label="Type">${t.type}</td><td data-label="Account">${accDisplay}</td><td data-label="Amount" style="color: ${amtColor}; font-weight: bold;">₹${t.amount}</td><td data-label="Action">${actionCell}</td></tr>`;
     });
 
     if (tfoot) {
@@ -1172,6 +1533,9 @@ window.clearUniversalSearch = function() {
     runUniversalSearch();
 }
 
+// -------------------------------------------------------------
+// CATEGORY MANAGEMENT (WITH CUSTOM PROMPT MODAL)
+// -------------------------------------------------------------
 function renderCategories(categories) {
     const categoryDropdown = document.getElementById('category');
     const categoryTable = document.getElementById('category-table-body');
@@ -1200,20 +1564,26 @@ function renderCategories(categories) {
 }
 
 window.editCategory = async function(id, oldName) {
-    const newName = prompt(`Rename Category "${oldName}" to:`, oldName);
-    
-    if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
+    const result = await customPrompt({
+        title: 'Rename Category',
+        message: `Enter a new name for category "<strong>${oldName}</strong>". All existing entries under this category will update automatically.`,
+        inputLabel: 'New Category Name',
+        defaultValue: oldName,
+        requirePassword: false
+    });
+
+    if (!result || !result.value || result.value === oldName) return;
     
     try {
         const res = await fetch(`${API_URL}/categories/${id}`, {
             method: 'PUT',
             headers: getAuthHeaders(true),
-            body: JSON.stringify({ name: newName.trim() })
+            body: JSON.stringify({ name: result.value })
         });
         const data = await res.json();
         
         if (res.ok) {
-            customAlert(`Category renamed to ${newName.trim()}`, "success");
+            customAlert(`Category renamed to ${result.value}`, "success");
             loadData();
         } else {
             customAlert(data.error || "Failed to rename.", "error");
@@ -1241,26 +1611,221 @@ window.deleteCategory = async function(id) {
     }
 }
 
-const safeSubmit = (formId, asyncLogic) => {
-    const form = document.getElementById(formId);
-    if (form) {
-        form.onsubmit = async (e) => {
-            e.preventDefault();
-            if (form.dataset.submitting === 'true') return;
-            form.dataset.submitting = 'true';
+safeSubmit('category-form', async () => {
+    const catNameInput = document.getElementById('new-category-name');
+    const catName = catNameInput.value.trim();
+    
+    const dropdown = document.getElementById('category');
+    let isDuplicate = false;
+    if (dropdown) {
+        Array.from(dropdown.options).forEach(opt => {
+            if (opt.value.toLowerCase() === catName.toLowerCase()) isDuplicate = true;
+        });
+    }
 
-            const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn) submitBtn.disabled = true;
+    if (isDuplicate) throw new Error("Category already exists!");
 
-            try {
-                await asyncLogic(e);
-            } catch (err) {
-                customAlert(`Error: ${err.message}`, "error");
-            } finally {
-                form.dataset.submitting = 'false';
-                if (submitBtn) submitBtn.disabled = false;
+    const res = await fetch(`${API_URL}/categories`, { 
+        method: 'POST', headers: getAuthHeaders(true), body: JSON.stringify({ name: catName }) 
+    });
+
+    let data;
+    try { data = await res.json(); } catch(e) { throw new Error("Invalid Server Response"); }
+    
+    if (!res.ok) throw new Error(data.error || "Failed to add category.");
+
+    catNameInput.value = '';
+    await loadData(); 
+    customAlert("Category added!", "success");
+});
+
+// -------------------------------------------------------------
+// MULTI-BANK LOGIC (LEGACY DATA SAFE)
+// -------------------------------------------------------------
+function renderBanksUI() {
+    const bankTable = document.getElementById('manage-banks-table-body');
+    if (!bankTable) return;
+    
+    bankTable.innerHTML = '';
+    
+    if (!window.customBanks || window.customBanks.length === 0) {
+        bankTable.innerHTML = `<tr><td colspan="2" style="text-align: center; padding: 20px; color: #64748b; font-style: italic;">No custom banks added yet. Default "Bank Account" is active.</td></tr>`;
+        return;
+    }
+    
+    window.customBanks.forEach((b, index) => {
+        const name = getBankName(b);
+        const editBtn = `<button class="secondary-btn" onclick="editBank('${name}')">Edit</button>`;
+        const delBtn = `<button class="del-btn" onclick="deleteBank('${name}')">Delete</button>`;
+        
+        bankTable.innerHTML += `<tr>
+            <td data-label="Bank Name" style="font-weight: 600; color: var(--text-main);">Bank number ${index + 1}: <span style="color: #38bdf8;">${name}</span></td>
+            <td data-label="Action">${editBtn} ${delBtn}</td>
+        </tr>`;
+    });
+}
+
+safeSubmit('bank-form', async () => {
+    const bankNameInput = document.getElementById('new-bank-name');
+    const newBankName = bankNameInput.value.trim();
+    
+    if (!window.customBanks) window.customBanks = [];
+    if (window.customBanks.length >= 10) throw new Error("Maximum of 10 custom bank accounts allowed.");
+    
+    if (newBankName.toLowerCase() === 'cash') throw new Error("Cannot name a bank 'Cash'.");
+    
+    const isDuplicate = window.customBanks.some(b => getBankName(b).toLowerCase() === newBankName.toLowerCase());
+    if (isDuplicate) throw new Error("Bank name already exists.");
+
+    // Carry over existing openingBank balance if this is the user's very first custom bank
+    const initialBal = window.customBanks.length === 0 ? savedOpeningBank : 0;
+    const newBankStr = newBankName + "::" + initialBal;
+    const updatedBanks = [...window.customBanks, newBankStr];
+
+    const res = await fetch(`${API_URL}/settings`, { 
+        method: 'POST', headers: getAuthHeaders(true), body: JSON.stringify({ customBanks: updatedBanks }) 
+    });
+
+    if (!res.ok) throw new Error("Failed to save bank.");
+
+    bankNameInput.value = '';
+    window.customBanks = updatedBanks;
+    populateAccountDropdowns();
+    renderBanksUI();
+    renderBankNavLinks();
+    loadData();
+    customAlert("Bank account added successfully!", "success");
+});
+
+window.deleteBank = async function(bankName) {
+    if (!window.customBanks || window.customBanks.length <= 1) {
+        return customAlert("At least 1 bank account is required. You can rename it instead.", "error");
+    }
+
+    const inUse = masterTransactions.some(t => resolveAccount(t.account) === bankName || (t.type === 'Contra' && getContraDestination(t) === bankName));
+    if (inUse) {
+        return customAlert(`Cannot delete "${bankName}". You must delete or move all transactions inside this bank first.`, "error");
+    }
+
+    if (await customConfirm(`Are you sure you want to permanently remove "${bankName}"?`)) { 
+        const updatedBanks = window.customBanks.filter(b => getBankName(b) !== bankName);
+        try {
+            const res = await fetch(`${API_URL}/settings`, { 
+                method: 'POST', headers: getAuthHeaders(true), body: JSON.stringify({ customBanks: updatedBanks }) 
+            });
+            if (!res.ok) throw new Error("Server error.");
+            
+            if (selectedBankStatement === bankName) selectedBankStatement = '';
+            window.customBanks = updatedBanks;
+            populateAccountDropdowns();
+            renderBanksUI();
+            renderBankNavLinks();
+            loadData();
+            customAlert("Bank removed.", "success");
+        } catch(e) { customAlert("Failed to delete bank.", "error"); }
+    }
+}
+
+window.editBank = async function(oldName) {
+    const result = await customPrompt({
+        title: `Rename Bank "${oldName}"`,
+        message: `Enter a new name for <strong>${oldName}</strong>. All historical transactions linked to this bank will update automatically.`,
+        inputLabel: 'New Bank Name',
+        defaultValue: oldName,
+        requirePassword: false
+    });
+
+    if (!result || !result.value || result.value === oldName) return;
+    const finalName = result.value;
+
+    if (finalName.toLowerCase() === 'cash') return customAlert("Cannot name a bank 'Cash'.", "error");
+    if (window.customBanks.some(b => getBankName(b).toLowerCase() === finalName.toLowerCase())) return customAlert("Bank name already exists.", "error");
+
+    customAlert("Updating bank name...", "info");
+
+    try {
+        const txsToUpdate = masterTransactions.filter(t => t.account === oldName || (t.type === 'Contra' && getContraDestination(t) === oldName));
+        for(let t of txsToUpdate) {
+            const updatedPayload = { ...t };
+            if (updatedPayload.account === oldName) updatedPayload.account = finalName;
+            if (updatedPayload.type === 'Contra' && getContraDestination(t) === oldName) {
+                updatedPayload.toAccount = finalName;
+                updatedPayload.category = finalName;
             }
-        };
+
+            const txRes = await fetch(`${API_URL}/transactions/${t._id}`, { 
+                method: 'PUT', 
+                headers: getAuthHeaders(true), 
+                body: JSON.stringify({ 
+                    isRestore: true,
+                    editorPassword: savedEditorPassword,
+                    updatedData: updatedPayload 
+                }) 
+            });
+            if (!txRes.ok) {
+                const errData = await txRes.json().catch(() => ({}));
+                throw new Error(errData.error || "Failed to update historical transactions.");
+            }
+        }
+
+        let updatedBanks = [...window.customBanks];
+        const index = updatedBanks.findIndex(b => getBankName(b) === oldName);
+        const oldBalance = getBankBalance(updatedBanks[index]);
+        updatedBanks[index] = finalName + "::" + oldBalance;
+        
+        const setRes = await fetch(`${API_URL}/settings`, { 
+            method: 'POST', headers: getAuthHeaders(true), body: JSON.stringify({ customBanks: updatedBanks }) 
+        });
+        if (!setRes.ok) throw new Error("Failed to save bank name.");
+        
+        if (selectedBankStatement === oldName) selectedBankStatement = finalName;
+        window.customBanks = updatedBanks;
+        populateAccountDropdowns();
+        renderBanksUI();
+        renderBankNavLinks();
+        await loadData();
+        customAlert("Bank renamed and all records updated successfully!", "success");
+    } catch(e) {
+        customAlert(e.message || "Failed to rename bank.", "error");
+    }
+}
+
+
+// -------------------------------------------------------------
+// TRANSACTION FORM LOGIC (SPLIT + CONTRA TO-ACCOUNT)
+// -------------------------------------------------------------
+window.toggleSplitFields = function(mode) {
+    const isEntry = mode === 'entry';
+    const type = document.getElementById(isEntry ? 'type' : 'edit-type').value;
+    const splitContainer = document.getElementById(isEntry ? 'split-amounts-container' : 'edit-split-amounts-container');
+    const contraContainer = document.getElementById(isEntry ? 'contra-to-container' : 'edit-contra-to-container');
+    const toAccountSelect = document.getElementById(isEntry ? 'to-account' : 'edit-to-account');
+    const accountLabel = document.getElementById(isEntry ? 'account-label' : 'edit-account-label');
+    const catSelect = document.getElementById(isEntry ? 'category' : 'edit-category');
+
+    // Handle Split fields
+    if (type === 'Partly Expense') {
+        if (splitContainer) splitContainer.style.display = 'flex';
+        catSelect.disabled = false;
+        catSelect.required = true;
+    } else {
+        if (splitContainer) splitContainer.style.display = 'none';
+        if (type === 'Receipt' || type === 'Contra' || type === 'Payment') { 
+            catSelect.disabled = true; catSelect.required = false; catSelect.value = ''; 
+        } else { 
+            catSelect.disabled = false; catSelect.required = true; 
+        }
+    }
+
+    // Handle Contra destination account field
+    if (type === 'Contra') {
+        if (contraContainer) contraContainer.style.display = 'block';
+        if (toAccountSelect) toAccountSelect.required = true;
+        if (accountLabel) accountLabel.innerText = 'From Account';
+    } else {
+        if (contraContainer) contraContainer.style.display = 'none';
+        if (toAccountSelect) { toAccountSelect.required = false; toAccountSelect.value = ''; }
+        if (accountLabel) accountLabel.innerText = isEntry ? 'Account' : 'Ledger';
     }
 };
 
@@ -1273,19 +1838,42 @@ safeSubmit('entry-form', async () => {
         recordedByName = auth.currentUser.displayName.split(' | ')[0];
     }
 
+    const type = document.getElementById('type').value;
     const newAmount = Number(document.getElementById('amount').value);
-    if(isNaN(newAmount) || newAmount <= 0) throw new Error("Please enter a valid amount.");
+    const fromAccount = document.getElementById('account').value;
+    if(isNaN(newAmount) || newAmount <= 0) throw new Error("Please enter a valid total amount.");
 
     const newEntry = {
         date: document.getElementById('date').value,
-        type: document.getElementById('type').value,
+        type: type,
         particulars: document.getElementById('particulars').value,
         amount: newAmount,
         category: document.getElementById('category').value,
-        account: document.getElementById('account').value,
+        account: fromAccount,
         notes: document.getElementById('notes').value,
         recordedBy: recordedByName
     };
+    
+    if (type === 'Contra') {
+        const toAccount = document.getElementById('to-account').value;
+        if (!toAccount) throw new Error("Please select a Destination Account for this Contra transfer.");
+        if (toAccount === fromAccount) throw new Error("From Account and To Account cannot be the same.");
+        newEntry.toAccount = toAccount;
+        newEntry.category = toAccount;
+    }
+
+    if (type === 'Partly Expense') {
+        const expPortion = Number(document.getElementById('split-expense').value) || 0;
+        const payPortion = Number(document.getElementById('split-payment').value) || 0;
+        
+        if (expPortion + payPortion !== newAmount) {
+            throw new Error(`Math Mismatch! Your Expense (₹${expPortion}) + Payment (₹${payPortion}) equals ₹${expPortion + payPortion}, but the Total Amount above is ₹${newAmount}.`);
+        }
+        
+        newEntry.isSplit = true;
+        newEntry.splitExpenseAmount = expPortion;
+        newEntry.splitPaymentAmount = payPortion;
+    }
     
     customAlert("Saving transaction...", "info");
     
@@ -1293,6 +1881,10 @@ safeSubmit('entry-form', async () => {
     if(!res.ok) throw new Error("Failed to save to server.");
     
     document.getElementById('entry-form').reset();
+    document.getElementById('split-amounts-container').style.display = 'none';
+    document.getElementById('contra-to-container').style.display = 'none';
+    const accLabel = document.getElementById('account-label');
+    if (accLabel) accLabel.innerText = 'Account';
     
     const catSelect = document.getElementById('category');
     catSelect.disabled = false;
@@ -1302,22 +1894,33 @@ safeSubmit('entry-form', async () => {
     customAlert("Transaction added successfully!", "success");
 });
 
-window.openEditModal = function(id, date, type, particulars, amount, category, account, notes, recordedBy) {
+window.openEditModal = function(id, date, type, particulars, amount, category, account, notes, recordedBy, splitExp = 0, splitPay = 0, toAccount = '') {
     document.getElementById('edit-id').value = id;
     document.getElementById('edit-date').value = date;
     document.getElementById('edit-type').value = type;
     document.getElementById('edit-particulars').value = decodeURIComponent(particulars);
     document.getElementById('edit-amount').value = amount;
-    document.getElementById('edit-account').value = account;
+    document.getElementById('edit-account').value = decodeURIComponent(account);
+    
     const decodedNotes = decodeURIComponent(notes);
     document.getElementById('edit-notes').value = decodedNotes === '-' ? '' : decodedNotes;
     
     const catDropdown = document.getElementById('edit-category');
     catDropdown.innerHTML = document.getElementById('category').innerHTML;
-    if (type === 'Receipt' || type === 'Contra' || type === 'Payment') { 
-        catDropdown.disabled = true; catDropdown.value = ''; 
-    } else { 
-        catDropdown.disabled = false; catDropdown.value = category; 
+    
+    toggleSplitFields('edit');
+
+    if (type !== 'Receipt' && type !== 'Contra' && type !== 'Payment') { 
+        catDropdown.value = category; 
+    }
+    
+    if (type === 'Partly Expense') {
+        document.getElementById('edit-split-expense').value = splitExp;
+        document.getElementById('edit-split-payment').value = splitPay;
+    }
+
+    if (type === 'Contra') {
+        document.getElementById('edit-to-account').value = decodeURIComponent(toAccount || '');
     }
     
     enforceDateRules(); 
@@ -1327,6 +1930,8 @@ window.openEditModal = function(id, date, type, particulars, amount, category, a
 window.closeEditModal = function() {
     document.getElementById('edit-modal').style.display = 'none';
     document.getElementById('edit-form').reset();
+    document.getElementById('edit-split-amounts-container').style.display = 'none';
+    document.getElementById('edit-contra-to-container').style.display = 'none';
     const editPassInput = document.getElementById('auth-editor-pass');
     if (editPassInput) editPassInput.value = '';
 }
@@ -1346,15 +1951,6 @@ safeSubmit('edit-form', async () => {
 
     if(isNaN(newAmount) || newAmount <= 0) throw new Error("Please enter a valid numeric amount.");
 
-    const oldTx = masterTransactions.find(t => t._id === id);
-    if (oldTx) {
-        const oldNotes = oldTx.notes || '';
-        const oldCategory = oldTx.category || '';
-        if (oldTx.date === newDate && oldTx.type === newType && oldTx.particulars === newParticulars && Number(oldTx.amount) === newAmount && oldCategory === newCategory && oldTx.account === newAccount && oldNotes === newNotes) {
-            return customAlert("No changes detected. Modify at least one field to save.", "warning");
-        }
-    }
-
     let recordedByName = 'System';
     if (auth.currentUser && auth.currentUser.displayName) {
         recordedByName = auth.currentUser.displayName.split(' | ')[0];
@@ -1365,6 +1961,32 @@ safeSubmit('edit-form', async () => {
         amount: newAmount, category: newCategory, account: newAccount,
         notes: newNotes, recordedBy: recordedByName 
     };
+
+    if (newType === 'Contra') {
+        const toAcc = document.getElementById('edit-to-account').value;
+        if (!toAcc) throw new Error("Please select a Destination Account for this Contra transfer.");
+        if (toAcc === newAccount) throw new Error("From Account and To Account cannot be the same.");
+        updatedData.toAccount = toAcc;
+        updatedData.category = toAcc;
+    } else {
+        updatedData.toAccount = '';
+    }
+
+    if (newType === 'Partly Expense') {
+        const expPortion = Number(document.getElementById('edit-split-expense').value) || 0;
+        const payPortion = Number(document.getElementById('edit-split-payment').value) || 0;
+        
+        if (expPortion + payPortion !== newAmount) {
+            throw new Error(`Math Mismatch! Your Expense (₹${expPortion}) + Payment (₹${payPortion}) equals ₹${expPortion + payPortion}, but the Total Amount above is ₹${newAmount}.`);
+        }
+        updatedData.isSplit = true;
+        updatedData.splitExpenseAmount = expPortion;
+        updatedData.splitPaymentAmount = payPortion;
+    } else {
+        updatedData.isSplit = false;
+        updatedData.splitExpenseAmount = 0;
+        updatedData.splitPaymentAmount = 0;
+    }
     
     const editorPassword = document.getElementById('auth-editor-pass').value.trim();
     if(!editorPassword) throw new Error("Editor Password is required.");
@@ -1395,6 +2017,7 @@ safeSubmit('editor-creds-form', async () => {
     });
     
     if(!res.ok) throw new Error("Failed to save password to server.");
+    savedEditorPassword = editorPassword;
     customAlert("Editor Password Saved Successfully!", "success");
 });
 
@@ -1422,8 +2045,6 @@ window.restoreEntry = async function(logId) {
     const old = log.originalData;
     const txId = log.transactionId || old._id; 
     
-    const editorPassword = document.getElementById('set-editor-pass').value;
-
     customAlert("Restoring...", "info");
 
     try {
@@ -1438,7 +2059,11 @@ window.restoreEntry = async function(logId) {
                     updatedData: {
                         date: old.date, type: old.type, particulars: old.particulars,
                         amount: Number(old.amount), category: old.category,
-                        account: old.account, notes: old.notes
+                        account: old.account, toAccount: old.toAccount || '',
+                        notes: old.notes,
+                        isSplit: old.isSplit || false,
+                        splitExpenseAmount: old.splitExpenseAmount || 0,
+                        splitPaymentAmount: old.splitPaymentAmount || 0
                     }
                 })
             });
@@ -1452,7 +2077,11 @@ window.restoreEntry = async function(logId) {
                 body: JSON.stringify({
                     date: old.date, type: old.type, particulars: old.particulars,
                     amount: Number(old.amount), category: old.category,
-                    account: old.account, notes: old.notes
+                    account: old.account, toAccount: old.toAccount || '',
+                    notes: old.notes,
+                    isSplit: old.isSplit || false,
+                    splitExpenseAmount: old.splitExpenseAmount || 0,
+                    splitPaymentAmount: old.splitPaymentAmount || 0
                 })
             });
             const data = await res.json();
@@ -1472,65 +2101,30 @@ window.restoreEntry = async function(logId) {
     }
 };
 
-safeSubmit('category-form', async () => {
-    const catNameInput = document.getElementById('new-category-name');
-    const catName = catNameInput.value.trim();
-    
-    const dropdown = document.getElementById('category');
-    let isDuplicate = false;
-    if (dropdown) {
-        Array.from(dropdown.options).forEach(opt => {
-            if (opt.value.toLowerCase() === catName.toLowerCase()) isDuplicate = true;
-        });
-    }
-
-    if (isDuplicate) throw new Error("Category already exists!");
-
-    const res = await fetch(`${API_URL}/categories`, { 
-        method: 'POST', headers: getAuthHeaders(true), body: JSON.stringify({ name: catName }) 
-    });
-
-    let data;
-    try { data = await res.json(); } catch(e) { throw new Error("Invalid Server Response"); }
-    
-    if (!res.ok) throw new Error(data.error || "Failed to add category.");
-
-    catNameInput.value = '';
-    await loadData(); 
-    customAlert("Category added!", "success");
-});
 
 safeSubmit('balance-form', async () => {
     const openingCash = Number(document.getElementById('opening-cash').value);
-    const openingBank = Number(document.getElementById('opening-bank').value);
+    let openingBank = 0;
+    let updatedBanks = [...(window.customBanks || [])];
+
+    if (!window.customBanks || window.customBanks.length === 0) {
+        openingBank = Number(document.getElementById('opening-bank-default').value);
+    } else {
+        const inputs = document.querySelectorAll('.dynamic-bank-input');
+        updatedBanks = Array.from(inputs).map(input => {
+            return input.getAttribute('data-bank-name') + "::" + (Number(input.value) || 0);
+        });
+    }
+
     const res = await fetch(`${API_URL}/settings`, { 
         method: 'POST', headers: getAuthHeaders(true), 
-        body: JSON.stringify({ openingCash, openingBank, isAdminOverride: isAdminUnlocked }) 
+        body: JSON.stringify({ openingCash, openingBank, customBanks: updatedBanks, isAdminOverride: isAdminUnlocked }) 
     });
     if(!res.ok) throw new Error("Failed to save balances.");
+    window.customBanks = updatedBanks;
     loadData(); 
     customAlert("Opening Balances Updated!", "success");
 });
-
-document.getElementById('type').addEventListener('change', function(e) {
-    const catSelect = document.getElementById('category');
-    if (e.target.value === 'Receipt' || e.target.value === 'Contra' || e.target.value === 'Payment') { 
-        catSelect.disabled = true; catSelect.required = false; catSelect.value = ''; 
-    } else { 
-        catSelect.disabled = false; catSelect.required = true; 
-    }
-});
-
-if(document.getElementById('edit-type')) {
-    document.getElementById('edit-type').addEventListener('change', function(e) {
-        const editCatSelect = document.getElementById('edit-category');
-        if (e.target.value === 'Receipt' || e.target.value === 'Contra' || e.target.value === 'Payment') { 
-            editCatSelect.disabled = true; editCatSelect.value = ''; 
-        } else { 
-            editCatSelect.disabled = false; 
-        }
-    });
-}
 
 // -------------------------------------------------------------
 // FIREBASE AUTHENTICATION & PROFILE BACKUP LOGIC
@@ -1628,9 +2222,7 @@ if (formSignup) {
                 displayName: combinedProfile 
             });
 
-            // Trigger Native Firebase Email Verification
             await sendEmailVerification(userCredential.user);
-
             await signOut(auth);
             
             customAlert("Account created! 📩 Please check your inbox to verify your email.", "success");
@@ -1715,7 +2307,7 @@ if (formLogin) {
     });
 }
 
-// FORGOT PASSWORD HANDLER (Professional Template + 3-Min Cooldown)
+// FORGOT PASSWORD HANDLER
 const btnForgotPass = document.getElementById('btn-forgot-password');
 if (btnForgotPass) {
     btnForgotPass.addEventListener('click', async (e) => {
@@ -1736,10 +2328,7 @@ if (btnForgotPass) {
         try {
             btnForgotPass.innerText = "Sending Secure Link...";
             errorEl.style.display = 'none';
-
-            // Trigger Native Firebase Password Reset
             await sendPasswordResetEmail(auth, email);
-
             errorEl.style.color = '#10b981';
             errorEl.innerText = "✅ Password reset link sent to your inbox!";
             errorEl.style.display = 'block';
@@ -1982,17 +2571,12 @@ window.closeContactModal = function() {
 safeSubmit('contact-form', async () => {
     const rawEmail = document.getElementById('contact-email').value.trim();
     const emailCheck = validateTrustedEmail(rawEmail);
-    if (!emailCheck.valid) {
-        throw new Error(emailCheck.error);
-    }
+    if (!emailCheck.valid) throw new Error(emailCheck.error);
 
     const phoneVal = document.getElementById('contact-phone').value.trim();
-    if (!/^\d{10}$/.test(phoneVal)) {
-        throw new Error("Phone number must be exactly 10 digits.");
-    }
+    if (!/^\d{10}$/.test(phoneVal)) throw new Error("Phone number must be exactly 10 digits.");
 
     const btn = document.getElementById('contact-submit-btn');
-    // Removed the buggy 'if (btn.disabled) return;' check that was aborting the script
     btn.innerText = "Sending...";
 
     const nameVal = document.getElementById('contact-name').value.trim();
