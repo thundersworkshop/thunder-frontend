@@ -119,14 +119,14 @@
             flex-shrink: 0;
         }
 
-        .flex-row {
+        html body .flex-row {
             display: flex;
             gap: 14px;
             width: 100%;
             align-items: flex-end;
         }
 
-        .flex-1 {
+        html body .flex-1 {
             flex: 1;
             min-width: 0;
         }
@@ -578,17 +578,20 @@
             height: 15px;
             fill: var(--text-sub);
             pointer-events: none;
-            z-index: 2;
+            z-index: 3;
         }
 
-        .global-sort-wrapper select {
-            height: 38px !important;
-            padding: 0 34px 0 34px !important;
-            width: auto !important;
-            min-width: 155px;
-            border-radius: 11px !important;
-            font-size: 12px !important;
-            font-weight: 600 !important;
+        html body .global-sort-wrapper .th-select-wrap {
+            width: auto;
+            min-width: 168px;
+        }
+
+        html body .global-sort-wrapper .th-select-trigger {
+            height: 38px;
+            padding: 0 12px 0 34px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            font-weight: 600;
         }
 
         .search-action-btn {
@@ -872,40 +875,49 @@
             margin-top: 12px;
         }
 
-        /* High-specificity input, select & textarea styling (immune to Tailwind Preflight) */
-        input[type="text"],
-        input[type="email"],
-        input[type="number"],
-        input[type="date"],
-        input[type="password"],
-        input[type="tel"],
-        select,
-        textarea {
+        /* High-specificity input, select & textarea styling (100% immune to Tailwind Preflight) */
+        html body input[type="text"],
+        html body input[type="email"],
+        html body input[type="number"],
+        html body input[type="date"],
+        html body input[type="password"],
+        html body input[type="tel"],
+        html body select,
+        html body textarea {
             display: block;
             width: 100%;
-            height: 43px;
-            padding: 9px 14px;
+            height: 44px;
+            padding: 10px 14px;
             background-color: var(--input-bg);
             border: 1.5px solid var(--input-border);
             color: var(--text-main);
             border-radius: 12px;
             font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 500;
             line-height: 1.4;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
         }
 
-        textarea {
+        html body input[type="date"] {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        html body textarea {
             height: auto;
-            min-height: 92px;
+            min-height: 96px;
+            padding: 11px 14px;
             resize: vertical;
         }
 
-        select {
+        html body select {
             appearance: none;
             -webkit-appearance: none;
-            padding-right: 36px;
+            padding-right: 38px;
             cursor: pointer;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
             background-repeat: no-repeat;
@@ -913,7 +925,7 @@
             background-size: 15px;
         }
 
-        #global-login-wall input {
+        html body #global-login-wall input {
             background-color: rgba(7, 11, 22, 0.92);
             border-color: rgba(148, 163, 184, 0.24);
             color: #ffffff;
@@ -922,19 +934,269 @@
         [data-theme="dark"] select option { background-color: #0f172a; color: #f8fafc; }
         body:not([data-theme="dark"]) select option { background-color: #ffffff; color: #0f172a; }
 
-        input:focus, select:focus, textarea:focus {
+        html body input:focus,
+        html body select:focus,
+        html body textarea:focus {
             outline: none;
             border-color: var(--accent-primary);
             box-shadow: 0 0 0 4px var(--accent-glow);
         }
 
-        input:disabled, select:disabled {
-            opacity: 0.45;
+        html body input:disabled,
+        html body select:disabled {
+            opacity: 0.48;
             cursor: not-allowed;
         }
 
         input::-webkit-outer-spin-button,
         input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        /* =====================================================================
+           CUSTOM MODERN DROPDOWN SYSTEM (DESKTOP POPOVER + MOBILE BOTTOM SHEET)
+           ===================================================================== */
+        .th-select-wrap {
+            position: relative;
+            width: 100%;
+            display: block;
+        }
+
+        html body select.th-native-select {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            z-index: -1 !important;
+        }
+
+        .th-select-trigger {
+            width: 100%;
+            height: 44px;
+            padding: 0 14px;
+            background-color: var(--input-bg);
+            border: 1.5px solid var(--input-border);
+            color: var(--text-main);
+            border-radius: 12px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13.5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+
+        .th-select-trigger:hover:not(:disabled) {
+            border-color: var(--accent-primary);
+        }
+
+        .th-select-trigger.is-open,
+        .th-select-trigger:focus-visible {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        .th-select-trigger.is-placeholder .th-select-label {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .th-select-trigger:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+        }
+
+        .th-select-label {
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .th-select-chevron {
+            width: 16px;
+            height: 16px;
+            stroke: var(--text-sub);
+            fill: none;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .th-select-trigger.is-open .th-select-chevron {
+            transform: rotate(180deg);
+            stroke: var(--accent-primary);
+        }
+
+        .view-actions .th-select-wrap {
+            min-width: 180px;
+            width: auto;
+        }
+
+        .view-actions .th-select-trigger {
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        /* Floating Portal Overlay & Menu */
+        #th-select-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 999990;
+            background: transparent;
+        }
+
+        #th-select-backdrop.open {
+            display: block;
+        }
+
+        #th-select-menu {
+            display: none;
+            position: fixed;
+            z-index: 999995;
+            background: var(--card-solid);
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            box-shadow: 0 22px 48px -10px rgba(15, 23, 42, 0.28);
+            overflow: hidden;
+            flex-direction: column;
+            animation: thMenuPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        [data-theme="dark"] #th-select-menu {
+            box-shadow: 0 24px 54px -8px rgba(0, 0, 0, 0.72);
+            border-color: rgba(148, 163, 184, 0.2);
+        }
+
+        #th-select-menu.open {
+            display: flex;
+        }
+
+        @keyframes thMenuPop {
+            from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .th-menu-sheet-head {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 16px 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .th-sheet-handle {
+            width: 38px;
+            height: 4px;
+            border-radius: 99px;
+            background: var(--border-strong);
+            margin-bottom: 10px;
+        }
+
+        .th-sheet-title-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .th-menu-search-wrap {
+            padding: 8px;
+            border-bottom: 1px solid var(--border-color);
+            display: none;
+        }
+
+        .th-menu-search-wrap.visible {
+            display: block;
+        }
+
+        html body input.th-menu-search {
+            height: 36px;
+            padding: 6px 12px;
+            font-size: 12.5px;
+            border-radius: 10px;
+        }
+
+        .th-menu-list {
+            padding: 6px;
+            overflow-y: auto;
+            max-height: 264px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .th-opt-btn {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+
+        .th-opt-btn:hover:not(:disabled) {
+            background: var(--card-hover);
+            color: var(--accent-primary);
+        }
+
+        .th-opt-btn.selected {
+            background: rgba(99, 102, 241, 0.13);
+            color: var(--accent-primary);
+            font-weight: 700;
+        }
+
+        .th-opt-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .th-opt-check {
+            width: 15px;
+            height: 15px;
+            stroke: var(--accent-primary);
+            fill: none;
+            stroke-width: 2.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .th-menu-empty {
+            padding: 18px 12px;
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
 
         .submit-btn,
         .action-btn {
@@ -1329,15 +1591,99 @@
                 gap: 10px;
             }
 
-            .flex-row {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 10px;
+            html body .flex-row {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 10px !important;
+            }
+
+            html body #pagination-controls.flex-row {
+                flex-direction: row !important;
+                align-items: center !important;
+            }
+
+            html body input[type="text"],
+            html body input[type="email"],
+            html body input[type="number"],
+            html body input[type="date"],
+            html body input[type="password"],
+            html body input[type="tel"],
+            html body textarea,
+            .th-select-trigger {
+                font-size: 14px;
+            }
+
+            .view-actions,
+            .view-actions .th-select-wrap {
+                width: 100%;
+            }
+
+            /* Native App Bottom Sheet Dropdown on Phone Screens */
+            #th-select-backdrop.open {
+                background: rgba(6, 9, 19, 0.58);
+                backdrop-filter: blur(5px);
+                -webkit-backdrop-filter: blur(5px);
+            }
+
+            #th-select-menu.open {
+                top: auto !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 100vw !important;
+                max-width: 100vw !important;
+                border-radius: 24px 24px 0 0;
+                border-bottom: none;
+                padding-bottom: env(safe-area-inset-bottom);
+                animation: thSheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            @keyframes thSheetSlideUp {
+                from { opacity: 0.5; transform: translateY(100%); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+
+            .th-menu-sheet-head {
+                display: flex;
+            }
+
+            .th-menu-list {
+                max-height: 52dvh;
+                padding: 8px 10px 14px;
+                gap: 4px;
+            }
+
+            .th-opt-btn {
+                padding: 13px 14px;
+                font-size: 14.5px;
+                border-radius: 13px;
             }
 
             .form-box, .data-card, .danger-panel {
                 padding: 16px;
                 border-radius: 18px;
+            }
+
+            /* Keep Manage Categories & Manage Banks cards clean on phone */
+            #category-table-body tr,
+            #manage-banks-table-body tr {
+                justify-content: space-between;
+                flex-wrap: nowrap;
+                gap: 10px;
+            }
+
+            #category-table-body td:first-child,
+            #manage-banks-table-body td:first-child {
+                width: auto;
+                flex: 1;
+                min-width: 0;
+                font-size: 13.5px;
+            }
+
+            #category-table-body td:last-child,
+            #manage-banks-table-body td:last-child {
+                width: auto;
+                flex-shrink: 0;
             }
 
             /* Mobile Card-Based Tables */
@@ -2529,8 +2875,24 @@
 
     <div id="custom-toast" class="toast-hidden"><span id="toast-message"></span></div>
 
+    <!-- CUSTOM SELECT PORTAL (SHARED BY ALL DROPDOWNS ON DESKTOP & MOBILE) -->
+    <div id="th-select-backdrop"></div>
+    <div id="th-select-menu" role="listbox" aria-label="Select option">
+        <div class="th-menu-sheet-head">
+            <div class="th-sheet-handle"></div>
+            <div class="th-sheet-title-row">
+                <span id="th-sheet-title">Select Option</span>
+                <button type="button" id="th-sheet-close" style="background:var(--card-subtle);border:1px solid var(--border-color);color:var(--text-sub);border-radius:9px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">Done</button>
+            </div>
+        </div>
+        <div class="th-menu-search-wrap" id="th-menu-search-wrap">
+            <input type="text" id="th-menu-search" class="th-menu-search" placeholder="Search options..." autocomplete="off">
+        </div>
+        <div class="th-menu-list" id="th-menu-list"></div>
+    </div>
+
     <!-- =====================================================================
-         UI HELPER SCRIPT (THEME, MOBILE DRAWER, AUTH TOGGLE)
+         UI HELPER SCRIPT (THEME, MOBILE DRAWER, AUTH TOGGLE, CUSTOM SELECTS)
          ===================================================================== -->
     <script>
         function safeLocalGet(key, fallback = '') {
@@ -2615,6 +2977,246 @@
             const isGrid = rail.classList.toggle('grid-mode');
             btn.innerText = isGrid ? 'Carousel View' : 'Grid View';
         }
+
+        // =====================================================================
+        // THUNDER CUSTOM SELECT ENGINE (UPGRADES EVERY <select> AUTOMATICALLY)
+        // =====================================================================
+        (function initThunderCustomSelects() {
+            const origValDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+            if (origValDesc && origValDesc.get && origValDesc.set) {
+                Object.defineProperty(HTMLSelectElement.prototype, 'value', {
+                    configurable: true,
+                    get() { return origValDesc.get.call(this); },
+                    set(v) {
+                        origValDesc.set.call(this, v);
+                        if (typeof this._syncCustomSelect === 'function') this._syncCustomSelect();
+                    }
+                });
+            }
+
+            let activeSelect = null;
+            let activeTrigger = null;
+
+            const getEls = () => ({
+                backdrop: document.getElementById('th-select-backdrop'),
+                menu: document.getElementById('th-select-menu'),
+                list: document.getElementById('th-menu-list'),
+                searchWrap: document.getElementById('th-menu-search-wrap'),
+                searchInput: document.getElementById('th-menu-search'),
+                sheetTitle: document.getElementById('th-sheet-title'),
+                sheetClose: document.getElementById('th-sheet-close')
+            });
+
+            function closeMenu() {
+                const { backdrop, menu, searchInput } = getEls();
+                if (backdrop) backdrop.classList.remove('open');
+                if (menu) menu.classList.remove('open');
+                if (activeTrigger) activeTrigger.classList.remove('is-open');
+                if (searchInput) searchInput.value = '';
+                activeSelect = null;
+                activeTrigger = null;
+            }
+
+            function getSelectLabelText(selectEl) {
+                if (selectEl.id) {
+                    const explicitLabel = document.querySelector(`label[for="${selectEl.id}"]`);
+                    if (explicitLabel && explicitLabel.textContent.trim()) return explicitLabel.textContent.trim();
+                }
+                const wrap = selectEl.closest('.th-select-wrap');
+                const prev = wrap ? wrap.previousElementSibling : selectEl.previousElementSibling;
+                if (prev && prev.tagName === 'LABEL' && prev.textContent.trim()) return prev.textContent.trim();
+                if (selectEl.title) return selectEl.title;
+                const firstOpt = selectEl.options[0];
+                if (firstOpt && firstOpt.value === '' && firstOpt.textContent.trim()) {
+                    return firstOpt.textContent.replace(/\.+$/, '').trim();
+                }
+                return 'Select Option';
+            }
+
+            function renderMenuOptions(filterText = '') {
+                if (!activeSelect) return;
+                const { list } = getEls();
+                const q = filterText.trim().toLowerCase();
+                const options = Array.from(activeSelect.options);
+                const currentVal = activeSelect.value;
+
+                list.innerHTML = '';
+                let shown = 0;
+
+                options.forEach(opt => {
+                    const text = opt.textContent || '';
+                    if (q && !text.toLowerCase().includes(q)) return;
+
+                    const isSelected = opt.value === currentVal && (opt.selected || currentVal !== '' || opt.value === '');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `th-opt-btn${opt.value === currentVal && opt.selected ? ' selected' : ''}`;
+                    btn.disabled = !!opt.disabled;
+                    btn.innerHTML = `
+                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${text.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))}</span>
+                        ${opt.value === currentVal && opt.selected ? '<svg class="th-opt-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                    `;
+                    btn.addEventListener('click', () => {
+                        if (!activeSelect || opt.disabled) return;
+                        const target = activeSelect;
+                        target.value = opt.value;
+                        if (typeof target._syncCustomSelect === 'function') target._syncCustomSelect();
+                        target.dispatchEvent(new Event('change', { bubbles: true }));
+                        closeMenu();
+                    });
+                    list.appendChild(btn);
+                    shown++;
+                });
+
+                if (shown === 0) {
+                    list.innerHTML = `<div class="th-menu-empty">No matching options found</div>`;
+                }
+            }
+
+            function positionDesktopMenu(trigger) {
+                const { menu } = getEls();
+                if (window.innerWidth <= 768) {
+                    menu.style.top = '';
+                    menu.style.left = '';
+                    menu.style.width = '';
+                    return;
+                }
+                const rect = trigger.getBoundingClientRect();
+                const desiredW = Math.max(rect.width, 215);
+                const maxLeft = window.innerWidth - desiredW - 12;
+                const left = Math.max(12, Math.min(rect.left, maxLeft));
+
+                menu.style.width = `${desiredW}px`;
+                menu.style.left = `${left}px`;
+
+                const estHeight = Math.min(menu.scrollHeight || 280, 320);
+                const spaceBelow = window.innerHeight - rect.bottom - 14;
+                const spaceAbove = rect.top - 14;
+
+                if (spaceBelow < estHeight && spaceAbove > spaceBelow) {
+                    menu.style.top = `${Math.max(12, rect.top - estHeight - 6)}px`;
+                } else {
+                    menu.style.top = `${Math.min(window.innerHeight - 60, rect.bottom + 6)}px`;
+                }
+            }
+
+            function openMenu(selectEl, trigger) {
+                if (selectEl.disabled) return;
+                if (activeSelect === selectEl) {
+                    closeMenu();
+                    return;
+                }
+                closeMenu();
+                activeSelect = selectEl;
+                activeTrigger = trigger;
+
+                const { backdrop, menu, searchWrap, searchInput, sheetTitle } = getEls();
+                if (!backdrop || !menu) return;
+
+                if (sheetTitle) sheetTitle.textContent = getSelectLabelText(selectEl);
+                const hasMany = selectEl.options.length > 7;
+                if (searchWrap) searchWrap.classList.toggle('visible', hasMany);
+                if (searchInput) searchInput.value = '';
+
+                renderMenuOptions('');
+                trigger.classList.add('is-open');
+                backdrop.classList.add('open');
+                menu.classList.add('open');
+                positionDesktopMenu(trigger);
+
+                if (hasMany && window.innerWidth > 768 && searchInput) {
+                    setTimeout(() => searchInput.focus(), 20);
+                }
+            }
+
+            function enhanceSelect(selectEl) {
+                if (!selectEl || selectEl.dataset.thEnhanced === 'true') return;
+                selectEl.dataset.thEnhanced = 'true';
+
+                const wrap = document.createElement('div');
+                wrap.className = 'th-select-wrap';
+                selectEl.parentNode.insertBefore(wrap, selectEl);
+                wrap.appendChild(selectEl);
+                selectEl.classList.add('th-native-select');
+
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'th-select-trigger';
+                trigger.innerHTML = `
+                    <span class="th-select-label">Select...</span>
+                    <svg class="th-select-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                `;
+                wrap.appendChild(trigger);
+
+                const syncTrigger = () => {
+                    const labelEl = trigger.querySelector('.th-select-label');
+                    const selOpt = selectEl.options[selectEl.selectedIndex];
+                    const txt = selOpt ? selOpt.textContent : 'Select...';
+                    labelEl.textContent = txt;
+                    trigger.disabled = !!selectEl.disabled;
+                    const isPlaceholder = !selOpt || (selOpt.value === '' && selOpt.disabled);
+                    trigger.classList.toggle('is-placeholder', isPlaceholder);
+                };
+
+                selectEl._syncCustomSelect = syncTrigger;
+                syncTrigger();
+
+                trigger.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openMenu(selectEl, trigger);
+                });
+
+                selectEl.addEventListener('change', syncTrigger);
+
+                const optObserver = new MutationObserver(syncTrigger);
+                optObserver.observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+            }
+
+            window.enhanceAllCustomSelects = function() {
+                document.querySelectorAll('select:not([data-th-enhanced="true"])').forEach(enhanceSelect);
+                document.querySelectorAll('select[data-th-enhanced="true"]').forEach(s => {
+                    if (typeof s._syncCustomSelect === 'function') s._syncCustomSelect();
+                });
+            };
+
+            document.addEventListener('DOMContentLoaded', () => {
+                window.enhanceAllCustomSelects();
+
+                const { backdrop, searchInput, sheetClose } = getEls();
+                if (backdrop) backdrop.addEventListener('click', closeMenu);
+                if (sheetClose) sheetClose.addEventListener('click', closeMenu);
+                if (searchInput) searchInput.addEventListener('input', () => renderMenuOptions(searchInput.value));
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && activeSelect) closeMenu();
+                });
+
+                document.addEventListener('reset', (e) => {
+                    const form = e.target;
+                    if (form && form.querySelectorAll) {
+                        setTimeout(() => {
+                            form.querySelectorAll('select').forEach(s => {
+                                if (typeof s._syncCustomSelect === 'function') s._syncCustomSelect();
+                            });
+                        }, 0);
+                    }
+                }, true);
+
+                window.addEventListener('resize', () => { if (activeSelect) closeMenu(); });
+                window.addEventListener('scroll', (e) => {
+                    const { menu } = getEls();
+                    if (activeSelect && window.innerWidth > 768 && (!menu || !menu.contains(e.target))) {
+                        closeMenu();
+                    }
+                }, true);
+
+                const bodyObserver = new MutationObserver(() => {
+                    document.querySelectorAll('select:not([data-th-enhanced="true"])').forEach(enhanceSelect);
+                });
+                bodyObserver.observe(document.body, { childList: true, subtree: true });
+            });
+        })();
     </script>
 
     <!-- =====================================================================
@@ -3103,7 +3705,10 @@
             const accEl = document.getElementById('prev-account');
             if (accEl) accEl.innerText = (type === 'Contra' && toAcc) ? `${acc} → ${toAcc}` : acc;
             const catEl = document.getElementById('prev-category');
-            if (catEl) catEl.innerText = (type === 'Expense' || type === 'Partly Expense') ? (cat || 'Unassigned') : 'Not Required';
+            if (catEl) {
+                if (!type) catEl.innerText = '—';
+                else catEl.innerText = (type === 'Expense' || type === 'Partly Expense') ? (cat || 'Unassigned') : 'Not Required';
+            }
             const notesEl = document.getElementById('prev-notes');
             if (notesEl) notesEl.innerText = notes;
         };
