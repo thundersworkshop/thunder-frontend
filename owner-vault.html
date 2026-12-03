@@ -1,47 +1,1142 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thunder HQ - Owner Command Center</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body data-theme="dark" style="overflow-y: auto; padding: 20px;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#060913">
+    <title>Thunder HQ — Executive Owner Command Center</title>
 
-    <!-- OWNER AUTHENTICATION WALL -->
-    <div id="owner-auth-wall" class="form-box" style="max-width: 420px; width: 100%; margin: auto;">
-        <h2 style="color: #ff0844; text-align: center; font-size: 20px;">⚡ THUNDER OWNER HQ</h2>
-        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-bottom: 20px;">Restricted Area. Authorized Owner Only.</p>
-        
-        <div style="display: flex; flex-direction: column; gap: 15px;">
-            <input type="password" id="owner-pin" placeholder="Enter Secret Master PIN" required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box;">
-            
-            <button type="button" id="google-login-btn" class="action-btn" style="background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%); padding: 14px; width: 100%; font-weight: 600; margin: 0;">Sign in with Google (Owner)</button>
-            
-            <p id="owner-error" style="color: #ef4444; font-size: 12px; text-align: center; display: none; font-weight: bold; margin: 0;"></p>
+    <!-- Fonts: Space Grotesk, Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* =====================================================================
+           THUNDER HQ — MODERN ARCHITECTURAL OWNER GATEWAY (LIGHT & DARK THEME)
+           ===================================================================== */
+        :root {
+            --bg-canvas: #f4f6fb;
+            --grid-line: rgba(15, 23, 42, 0.035);
+            --sidebar-surface: rgba(255, 255, 255, 0.94);
+            --card-surface: #ffffff;
+            --card-subtle: #f8fafc;
+            --card-hover: #f1f5f9;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --text-muted: #94a3b8;
+            --border-color: rgba(15, 23, 42, 0.08);
+            --border-strong: rgba(15, 23, 42, 0.14);
+            --input-bg: #f8fafc;
+            --input-border: #cbd5e1;
+            --accent-primary: #4f46e5;
+            --accent-crimson: #f43f5e;
+            --accent-emerald: #10b981;
+            --accent-glow: rgba(79, 70, 229, 0.16);
+            --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-sm: 0 4px 14px -2px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 16px 36px -8px rgba(15, 23, 42, 0.1);
+            --shadow-lg: 0 28px 60px -14px rgba(15, 23, 42, 0.16);
+        }
+
+        [data-theme="dark"] {
+            --bg-canvas: #060913;
+            --grid-line: rgba(255, 255, 255, 0.025);
+            --sidebar-surface: rgba(10, 14, 26, 0.94);
+            --card-surface: rgba(16, 23, 42, 0.9);
+            --card-subtle: rgba(255, 255, 255, 0.035);
+            --card-hover: rgba(255, 255, 255, 0.065);
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --input-bg: rgba(7, 11, 22, 0.92);
+            --input-border: rgba(148, 163, 184, 0.22);
+            --accent-primary: #6366f1;
+            --accent-crimson: #fb7185;
+            --accent-emerald: #34d399;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+            --shadow-sm: 0 6px 18px -2px rgba(0, 0, 0, 0.45);
+            --shadow-md: 0 18px 38px -6px rgba(0, 0, 0, 0.6);
+            --shadow-lg: 0 32px 70px -14px rgba(0, 0, 0, 0.78);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(ellipse 60% 45% at 12% 0%, rgba(244, 63, 94, 0.14) 0%, transparent 65%),
+                radial-gradient(ellipse 52% 45% at 88% 8%, rgba(99, 102, 241, 0.16) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 45% at 50% 100%, rgba(16, 185, 129, 0.09) 0%, transparent 65%),
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            width: 100vw;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 99px; }
+
+        .ui-ico {
+            width: 17px;
+            height: 17px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.95;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .hq-logo-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f43f5e 0%, #f97316 52%, #6366f1 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 24px -4px rgba(244, 63, 94, 0.5);
+            flex-shrink: 0;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: hqPulse 2s infinite;
+        }
+
+        @keyframes hqPulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* =====================================================================
+           OWNER SECURITY GATE (2-COLUMN ARCHITECTURAL SPLIT CARD)
+           ===================================================================== */
+        #owner-auth-wall {
+            min-height: 100dvh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-color: #060913;
+            background-image:
+                radial-gradient(circle at 18% 18%, rgba(244, 63, 94, 0.22), transparent 45%),
+                radial-gradient(circle at 82% 82%, rgba(99, 102, 241, 0.24), transparent 45%),
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+        }
+
+        .gate-split-card {
+            width: 100%;
+            max-width: 920px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+            background: rgba(13, 18, 34, 0.92);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+            box-shadow: 0 32px 84px rgba(0, 0, 0, 0.78);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gate-split-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f43f5e, #6366f1, #10b981);
+            z-index: 3;
+        }
+
+        .gate-visual-col {
+            background: linear-gradient(155deg, #0b1120 0%, #1c1438 55%, #3b0d2c 100%);
+            padding: 40px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            overflow: hidden;
+            color: #ffffff;
+        }
+
+        .gate-visual-col::after {
+            content: '';
+            position: absolute;
+            bottom: -35%;
+            right: -18%;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.34), transparent 65%);
+            pointer-events: none;
+        }
+
+        .gate-feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            font-size: 12.5px;
+            color: #e2e8f0;
+        }
+
+        .gate-form-col {
+            padding: 40px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            color: #f8fafc;
+        }
+
+        /* =====================================================================
+           INPUTS & BUTTONS
+           ===================================================================== */
+        .hq-input,
+        .hq-select {
+            display: block;
+            width: 100%;
+            height: 44px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background-color: var(--input-bg);
+            border: 1.5px solid var(--input-border);
+            color: var(--text-main);
+            font-size: 13.5px;
+            font-weight: 500;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        textarea.hq-input {
+            height: auto;
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        #owner-auth-wall .hq-input {
+            background-color: rgba(7, 11, 22, 0.92);
+            border-color: rgba(148, 163, 184, 0.24);
+            color: #ffffff;
+        }
+
+        .hq-input:focus,
+        .hq-select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        .hq-select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 36px;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 15px;
+        }
+
+        [data-theme="dark"] .hq-select option { background: #0f172a; color: #f8fafc; }
+        body:not([data-theme="dark"]) .hq-select option { background: #ffffff; color: #0f172a; }
+
+        .btn-primary-hq {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 48%, #4f46e5 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 13px;
+            padding: 12px 20px;
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            text-decoration: none;
+            box-shadow: 0 12px 28px -6px rgba(244, 63, 94, 0.45);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary-hq:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 34px -6px rgba(244, 63, 94, 0.58);
+        }
+
+        .btn-indigo-hq {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 13px;
+            padding: 11px 18px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            box-shadow: 0 10px 24px -5px rgba(79, 70, 229, 0.45);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-indigo-hq:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -5px rgba(79, 70, 229, 0.58);
+        }
+
+        .btn-ghost-hq {
+            background: var(--card-surface);
+            color: var(--text-main);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 12px;
+            padding: 9px 15px;
+            font-weight: 600;
+            font-size: 12.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-ghost-hq:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger-hq {
+            background: rgba(244, 63, 94, 0.12);
+            color: #f43f5e;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            border-radius: 12px;
+            padding: 9px 15px;
+            font-weight: 700;
+            font-size: 12.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-danger-hq:hover {
+            background: #f43f5e;
+            color: #ffffff;
+        }
+
+        /* =====================================================================
+           WORKSPACE SHELL (MATCHING THUNDER FINANCE TRACKER)
+           ===================================================================== */
+        #owner-dashboard {
+            display: none;
+            width: 100vw;
+            min-height: 100dvh;
+        }
+
+        .hq-shell {
+            display: flex;
+            min-height: 100dvh;
+            width: 100%;
+        }
+
+        .hq-sidebar {
+            width: 268px;
+            background: var(--sidebar-surface);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-right: 1px solid var(--border-color);
+            padding: 22px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100dvh;
+            z-index: 40;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+        }
+
+        .hq-nav-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: var(--text-muted);
+            padding: 12px 12px 5px;
+        }
+
+        .hq-nav-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 13px;
+            border-radius: 13px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .hq-nav-btn:hover {
+            background: var(--card-hover);
+            color: var(--text-main);
+        }
+
+        .hq-nav-btn.active {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
+            font-weight: 700;
+        }
+
+        [data-theme="dark"] .hq-nav-btn.active {
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.24) 0%, rgba(99, 102, 241, 0.24) 100%);
+            border-color: rgba(244, 63, 94, 0.36);
+            color: #ffffff;
+            box-shadow: 0 8px 20px -6px rgba(244, 63, 94, 0.3);
+        }
+
+        .hq-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .demo-banner {
+            display: none;
+            background: linear-gradient(90deg, #f59e0b, #ea580c);
+            color: #ffffff;
+            padding: 9px 20px;
+            font-size: 12.5px;
+            font-weight: 700;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hq-topbar {
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--sidebar-surface);
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 25;
+        }
+
+        .hq-content {
+            padding: 24px 32px 72px;
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .hq-view {
+            display: none;
+            animation: fadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hq-view.active { display: block; }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =====================================================================
+           OBSIDIAN HERO BANNERS & BENTO CARDS
+           ===================================================================== */
+        .hq-hero-banner {
+            border-radius: 26px;
+            padding: 26px 30px;
+            color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 24px 50px -14px rgba(15, 23, 42, 0.42);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .hq-hero-banner::before {
+            content: '';
+            position: absolute;
+            top: -55%;
+            right: -10%;
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.28), transparent 65%);
+            pointer-events: none;
+        }
+
+        .hero-overview { background: linear-gradient(135deg, #0b1120 0%, #1c163a 52%, #3b1236 100%); }
+        .hero-inbox    { background: linear-gradient(135deg, #0b1120 0%, #172554 55%, #4f46e5 100%); }
+        .hero-system   { background: linear-gradient(135deg, #06181f 0%, #0f3a4a 55%, #059669 100%); }
+
+        .hero-stat-pill {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 12px 18px;
+            min-width: 130px;
+        }
+
+        .hq-card {
+            background: var(--card-surface);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--border-color);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .gateway-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .gateway-tile {
+            background: var(--card-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 22px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .gateway-tile:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .bento-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        /* TICKET CARDS & FILTER PILLS */
+        .filter-pill {
+            padding: 7px 14px;
+            border-radius: 10px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-sub);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-pill.active {
+            background: var(--card-surface);
+            color: var(--accent-primary);
+            border-color: rgba(99, 102, 241, 0.3);
+            font-weight: 700;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .ticket-card {
+            background: var(--card-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--shadow-xs);
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .ticket-card:hover {
+            border-color: var(--accent-primary);
+        }
+
+        /* TOAST & CONFIRM MODAL */
+        #hq-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-120px);
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-left: 4px solid #6366f1;
+            color: #f8fafc;
+            padding: 13px 22px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+            z-index: 999999;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            max-width: 92vw;
+            text-align: center;
+        }
+
+        #hq-toast.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        #hq-confirm-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 9, 19, 0.72);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 999998;
+        }
+
+        /* MOBILE BOTTOM DOCK & RESPONSIVE */
+        .mobile-menu-btn { display: none; }
+        .hq-sidebar-backdrop { display: none; }
+        .hq-mobile-dock { display: none; }
+
+        @media (max-width: 920px) {
+            .gate-split-card { grid-template-columns: 1fr; }
+            .gate-visual-col { border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 28px 22px; }
+            .gate-form-col { padding: 28px 22px; }
+            .bento-2 { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 820px) {
+            .mobile-menu-btn { display: inline-flex; }
+            .hq-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                transform: translateX(-100%);
+                box-shadow: 16px 0 48px rgba(0, 0, 0, 0.45);
+            }
+            .hq-sidebar.open { transform: translateX(0); }
+            .hq-sidebar-backdrop.active {
+                display: block;
+                position: fixed;
+                inset: 0;
+                background: rgba(6, 9, 19, 0.65);
+                backdrop-filter: blur(6px);
+                z-index: 35;
+            }
+            .hq-topbar { padding: 13px 16px; }
+            .hq-content { padding: 16px 14px 104px; }
+            .hq-hero-banner { padding: 20px; border-radius: 22px; }
+            .hq-mobile-dock {
+                display: flex;
+                align-items: center;
+                justify-content: space-around;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: calc(66px + env(safe-area-inset-bottom));
+                padding-bottom: env(safe-area-inset-bottom);
+                background: var(--sidebar-surface);
+                backdrop-filter: blur(22px);
+                border-top: 1px solid var(--border-color);
+                z-index: 80;
+            }
+            .dock-btn {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                background: transparent;
+                border: none;
+                color: var(--text-sub);
+                font-size: 10.5px;
+                font-weight: 600;
+                padding: 6px 4px;
+            }
+            .dock-btn.active {
+                color: var(--accent-primary);
+                font-weight: 700;
+            }
+        }
+    </style>
+</head>
+
+<body data-theme="dark">
+
+    <!-- =====================================================================
+         OWNER AUTHENTICATION SECURITY GATE
+         ===================================================================== -->
+    <div id="owner-auth-wall">
+        <div class="gate-split-card">
+            <!-- LEFT: EXECUTIVE BRAND & SECURITY TELEMETRY -->
+            <div class="gate-visual-col">
+                <div style="position: relative; z-index: 2;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                        <div class="hq-logo-badge" style="width: 44px; height: 44px; border-radius: 14px;">
+                            <svg width="18" height="22" viewBox="0 0 24 32" fill="none">
+                                <path d="M13.3333 1.33334L1.33333 17.3333H12L10.6667 30.6667L22.6667 14.6667H12L13.3333 1.33334Z" fill="#ffffff" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.04em;">THUNDER HQ</div>
+                            <div style="font-size: 11.5px; color: #fda4af; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Owner Command Gateway</div>
+                        </div>
+                    </div>
+
+                    <h1 style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.25; margin-bottom: 10px;">Manage Your Entire Finance Ecosystem</h1>
+                    <p style="font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 24px;">Standalone executive dashboard for reviewing user support tickets, monitoring Render backend latency, and launching directly into Thunder Finance Tracker.</p>
+
+                    <div style="display: flex; flex-direction: column; gap: 9px;">
+                        <div class="gate-feature-pill"><span style="color:#34d399; font-weight:800;">✓</span> Dual-Factor Protection: Master PIN + Owner Google Auth</div>
+                        <div class="gate-feature-pill"><span style="color:#34d399; font-weight:800;">✓</span> Live User Support Desk with Search, Filters & Replies</div>
+                        <div class="gate-feature-pill"><span style="color:#34d399; font-weight:800;">✓</span> Automatic 5-Minute Idle Vault Lock</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 26px; padding-top: 16px; border-top: 1px dashed rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #94a3b8; position: relative; z-index: 2;">
+                    <span>Backend Status</span>
+                    <span id="gate-api-status" style="color: #38bdf8; font-weight: 700;">Checking Render API...</span>
+                </div>
+            </div>
+
+            <!-- RIGHT: AUTHENTICATION FORM -->
+            <div class="gate-form-col">
+                <span style="display: inline-flex; width: fit-content; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; padding: 4px 12px; border-radius: 99px; background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); margin-bottom: 14px;">
+                    Restricted Owner Login
+                </span>
+                <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: #ffffff; margin-bottom: 6px;">Unlock Owner Vault</h2>
+                <p style="color: #94a3b8; font-size: 13px; margin-bottom: 22px; line-height: 1.5;">Enter your secret Master PIN and verify with your authorized Owner Google account.</p>
+
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <div>
+                        <label for="owner-pin" style="display: block; font-size: 11.5px; font-weight: 600; color: #cbd5e1; margin-bottom: 7px;">Secret Master PIN</label>
+                        <div style="position: relative;">
+                            <input type="password" id="owner-pin" class="hq-input" placeholder="Enter Master Security PIN" required style="padding-right: 46px;">
+                            <button type="button" id="toggle-pin-btn" aria-label="Show PIN" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; cursor: pointer;">
+                                <svg class="ui-ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="google-login-btn" class="btn-primary-hq" style="width: 100%; height: 48px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+                        </svg>
+                        <span>Sign in with Google (Owner)</span>
+                    </button>
+
+                    <p id="owner-error" style="color: #fda4af; background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.28); padding: 10px 14px; border-radius: 12px; font-size: 12.5px; text-align: center; display: none; font-weight: 600;"></p>
+
+                    <div style="display: flex; align-items: center; gap: 10px; margin: 4px 0;">
+                        <div style="flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1);"></div>
+                        <span style="font-size: 11px; color: #64748b; font-weight: 600;">SANDBOX PREVIEW</span>
+                        <div style="flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1);"></div>
+                    </div>
+
+                    <button type="button" onclick="enterUiPreviewMode()" style="width: 100%; height: 42px; border-radius: 12px; background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.35); color: #a5b4fc; font-weight: 700; font-size: 12.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                        <svg class="ui-ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span>Preview Dashboard UI (Sample Data Only)</span>
+                    </button>
+                    <p style="font-size: 11px; color: #64748b; text-align: center; line-height: 1.45;">Google Sign-In requires your live authorized domain. Use UI Preview to inspect the dashboard layout safely right now.</p>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- OWNER INBOX DASHBOARD (Hidden until verified) -->
-    <div id="owner-dashboard" class="data-card" style="display: none; width: 100%; max-width: 1000px; height: 88vh; overflow-y: auto; margin: auto;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-            <div>
-                <h2 style="color: #10b981; margin: 0; font-size: 20px;">📬 User Support Inbox</h2>
-                <p style="color: var(--text-sub); font-size: 12px;">Live queries from your users and login wall</p>
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <button class="secondary-btn" onclick="fetchTickets()">🔄 Refresh</button>
-                <button class="del-btn" onclick="ownerLogout()" style="padding: 8px 16px; font-size: 12px;">🚪 Lock Vault</button>
+    <!-- =====================================================================
+         OWNER COMMAND CENTER WORKSPACE (Hidden until verified or previewed)
+         ===================================================================== -->
+    <div id="owner-dashboard">
+        <div class="hq-sidebar-backdrop" id="hq-sidebar-backdrop" onclick="toggleHqMenu(true)"></div>
+
+        <div class="hq-shell">
+            <!-- LEFT SIDEBAR -->
+            <aside class="hq-sidebar" id="hq-sidebar">
+                <div style="display: flex; align-items: center; gap: 11px; padding-bottom: 18px; border-bottom: 1px solid var(--border-color); margin-bottom: 10px;">
+                    <div class="hq-logo-badge">
+                        <svg width="16" height="20" viewBox="0 0 24 32" fill="none">
+                            <path d="M13.3333 1.33334L1.33333 17.3333H12L10.6667 30.6667L22.6667 14.6667H12L13.3333 1.33334Z" fill="#ffffff" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 0.05em;">THUNDER HQ</div>
+                        <div style="font-size: 10px; color: var(--accent-crimson); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;">Executive Owner</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto;">
+                    <div class="hq-nav-label">Command Deck</div>
+                    <button class="hq-nav-btn active" data-view="hq-overview" onclick="switchHqTab('hq-overview')">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                        <span>Gateway &amp; Overview</span>
+                    </button>
+                    <button class="hq-nav-btn" data-view="hq-inbox" onclick="switchHqTab('hq-inbox')">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        <span style="flex: 1;">Support Inbox</span>
+                        <span id="nav-ticket-badge" style="background: rgba(244, 63, 94, 0.2); color: var(--accent-crimson); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;">0</span>
+                    </button>
+                    <button class="hq-nav-btn" data-view="hq-system" onclick="switchHqTab('hq-system')">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        <span>System &amp; Gateway</span>
+                    </button>
+
+                    <div class="hq-nav-label">Quick Launch</div>
+                    <a id="sidebar-launch-app" href="index.html" target="_blank" rel="noopener noreferrer" class="hq-nav-btn" onclick="return handleExternalGatewayClick(event, 'app')">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        <span>Open Finance Tracker</span>
+                    </a>
+                    <a id="sidebar-firebase-link" href="#" target="_blank" rel="noopener noreferrer" class="hq-nav-btn" onclick="return handleExternalGatewayClick(event, 'console')">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>Auth Console</span>
+                    </a>
+                    <a id="sidebar-render-link" href="#" target="_blank" rel="noopener noreferrer" class="hq-nav-btn" onclick="return handleExternalGatewayClick(event, 'server')">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        <span>Server Panel</span>
+                    </a>
+                </div>
+
+                <!-- OWNER IDENTITY, THEME & LOCK -->
+                <div style="padding-top: 14px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 9px;">
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card-subtle); border: 1px solid var(--border-color);">
+                        <div id="owner-avatar" style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #f43f5e, #6366f1); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;">OW</div>
+                        <div style="min-width: 0; flex: 1;">
+                            <div id="owner-name-display" style="font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Verified Owner</div>
+                            <div id="owner-email-display" style="font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Authorized Session</div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-ghost-hq" onclick="toggleHqTheme()" id="hq-theme-btn" style="width: 100%;">
+                        <span>Switch to Light Mode</span>
+                    </button>
+
+                    <button type="button" class="btn-danger-hq" onclick="ownerLogout()" style="width: 100%;">
+                        <svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Lock Owner Vault</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT AREA -->
+            <div class="hq-main">
+                <!-- DEMO PREVIEW NOTICE BANNER (Only visible in sandbox UI Preview) -->
+                <div id="demo-mode-banner" class="demo-banner">
+                    <span>UI PREVIEW MODE — Displaying sample tickets only. No live database data is accessed.</span>
+                    <button type="button" onclick="ownerLogout()" style="background: rgba(0,0,0,0.28); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 5px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Exit to Real Login</button>
+                </div>
+
+                <!-- TOPBAR -->
+                <header class="hq-topbar">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <button type="button" class="btn-ghost-hq mobile-menu-btn" onclick="toggleHqMenu()" style="padding: 8px 10px;" aria-label="Menu">
+                            <svg class="ui-ico" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                        </button>
+                        <div>
+                            <div id="hq-page-title" style="font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700;">Gateway &amp; Overview</div>
+                            <div style="font-size: 12px; color: var(--text-sub);">Thunder Finance Tracker — Owner Control Plane</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.28); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #f59e0b;">
+                            <span>Auto-Lock:</span> <strong id="idle-countdown">05:00</strong>
+                        </div>
+                        <button type="button" class="btn-ghost-hq" onclick="fetchTickets()">
+                            <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            <span>Sync</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- VIEWS -->
+                <main class="hq-content">
+
+                    <!-- VIEW 1: GATEWAY & OVERVIEW -->
+                    <section id="hq-overview" class="hq-view active">
+                        <!-- EXECUTIVE HERO BANNER -->
+                        <div class="hq-hero-banner hero-overview">
+                            <div style="position: relative; z-index: 2;">
+                                <div style="display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.3px; color: #6ee7b7; margin-bottom: 6px;">
+                                    <span class="pulse-dot" style="background: #10b981;"></span> Live Cloud Operations
+                                </div>
+                                <h1 style="font-family: 'Space Grotesk', sans-serif; font-size: clamp(22px, 3vw, 28px); font-weight: 700; margin-bottom: 4px;">Thunder Command Center</h1>
+                                <p style="font-size: 13px; color: #cbd5e1;">Central gateway to launch your Finance Tracker, monitor backend health, and resolve user tickets.</p>
+                            </div>
+
+                            <div style="display: flex; flex-wrap: wrap; gap: 11px; position: relative; z-index: 2;">
+                                <div class="hero-stat-pill">
+                                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8;">Pending Tickets</div>
+                                    <div id="kpi-total-tickets" style="font-family: 'Space Grotesk', monospace; font-size: 26px; font-weight: 700; margin-top: 2px; color: #ffffff;">0</div>
+                                </div>
+                                <div class="hero-stat-pill">
+                                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8;">Verified Users</div>
+                                    <div id="kpi-verified-tickets" style="font-family: 'Space Grotesk', monospace; font-size: 26px; font-weight: 700; margin-top: 2px; color: #34d399;">0</div>
+                                </div>
+                                <div class="hero-stat-pill">
+                                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8;">Guests</div>
+                                    <div id="kpi-guest-tickets" style="font-family: 'Space Grotesk', monospace; font-size: 26px; font-weight: 700; margin-top: 2px; color: #fbbf24;">0</div>
+                                </div>
+                                <div class="hero-stat-pill">
+                                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8;">API Latency</div>
+                                    <div id="kpi-api-latency" style="font-family: 'Space Grotesk', monospace; font-size: 24px; font-weight: 700; margin-top: 2px; color: #38bdf8;">-- ms</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ECOSYSTEM GATEWAY CARDS -->
+                        <div class="gateway-grid">
+                            <div class="gateway-tile" style="border-color: rgba(99, 102, 241, 0.35);">
+                                <div>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                                        <div style="width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg, #4f46e5, #ec4899); display: flex; align-items: center; justify-content: center;">
+                                            <svg width="16" height="20" viewBox="0 0 24 32" fill="none"><path d="M13.3333 1.33334L1.33333 17.3333H12L10.6667 30.6667L22.6667 14.6667H12L13.3333 1.33334Z" fill="#ffffff"/></svg>
+                                        </div>
+                                        <span style="font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(16, 185, 129, 0.14); color: #10b981;">PRIMARY APP</span>
+                                    </div>
+                                    <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px;">Thunder Finance Tracker</h3>
+                                    <p style="font-size: 12.5px; color: var(--text-sub); line-height: 1.55;">Launch directly into your multi-user Finance Tracker app, virtual bank vaults, ledgers, and analytics.</p>
+                                </div>
+                                <a id="gateway-launch-btn" href="index.html" target="_blank" rel="noopener noreferrer" class="btn-indigo-hq" style="width: 100%;" onclick="return handleExternalGatewayClick(event, 'app')">
+                                    <span>Launch Finance Tracker</span>
+                                    <svg class="ui-ico" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                </a>
+                            </div>
+
+                            <div class="gateway-tile">
+                                <div>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                                        <div style="width: 42px; height: 42px; border-radius: 13px; background: rgba(244, 63, 94, 0.14); color: #f43f5e; display: flex; align-items: center; justify-content: center;">
+                                            <svg class="ui-ico" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                        </div>
+                                        <span style="font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(244, 63, 94, 0.14); color: #f43f5e;">SUPPORT DESK</span>
+                                    </div>
+                                    <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px;">User Support Inbox</h3>
+                                    <p style="font-size: 12.5px; color: var(--text-sub); line-height: 1.55;">Search, filter, reply via email, and mark resolved tickets submitted from your app and login wall.</p>
+                                </div>
+                                <button type="button" class="btn-ghost-hq" onclick="switchHqTab('hq-inbox')" style="width: 100%; padding: 11px;">Open Support Inbox →</button>
+                            </div>
+
+                            <div class="gateway-tile">
+                                <div>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                                        <div style="width: 42px; height: 42px; border-radius: 13px; background: rgba(245, 158, 11, 0.14); color: #f59e0b; display: flex; align-items: center; justify-content: center;">
+                                            <svg class="ui-ico" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                        </div>
+                                        <span style="font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(245, 158, 11, 0.14); color: #f59e0b;">CLOUD AUTH</span>
+                                    </div>
+                                    <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px;">Cloud Auth Console</h3>
+                                    <p style="font-size: 12.5px; color: var(--text-sub); line-height: 1.55;">Inspect registered users, verification statuses, and authorized domains for <strong id="gateway-project-label">your Auth Workspace</strong>.</p>
+                                </div>
+                                <a id="gateway-firebase-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost-hq" style="width: 100%; padding: 11px;" onclick="return handleExternalGatewayClick(event, 'console')">Manage Users in Console ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- RECENT INQUIRIES + PRIVATE OWNER NOTES -->
+                        <div class="bento-2">
+                            <div class="hq-card">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                    <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 16.5px; font-weight: 700;">Latest User Inquiries</h3>
+                                    <button type="button" class="btn-ghost-hq" style="padding: 5px 12px; font-size: 11.5px;" onclick="switchHqTab('hq-inbox')">View All</button>
+                                </div>
+                                <div id="overview-recent-tickets" style="display: flex; flex-direction: column; gap: 10px;"></div>
+                            </div>
+
+                            <div class="hq-card" style="display: flex; flex-direction: column;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                                    <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 16.5px; font-weight: 700;">Owner Quick Notes</h3>
+                                    <span id="notes-saved-indicator" style="font-size: 11px; color: #10b981; font-weight: 600;">Saved locally</span>
+                                </div>
+                                <textarea id="owner-scratchpad" class="hq-input" placeholder="Write private release checklists, user follow-ups, or backend maintenance reminders..." style="flex: 1; line-height: 1.6;"></textarea>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- VIEW 2: FULL SUPPORT INBOX -->
+                    <section id="hq-inbox" class="hq-view">
+                        <div class="hq-hero-banner hero-inbox">
+                            <div style="position: relative; z-index: 2;">
+                                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #a5b4fc;">Live Ticket Queue</div>
+                                <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; margin-top: 2px;">User Support Inbox</h2>
+                                <p style="font-size: 12.5px; color: #cbd5e1; margin-top: 2px;">Review messages sent from verified vault accounts and login-wall guests.</p>
+                            </div>
+                            <button type="button" class="btn-ghost-hq" onclick="fetchTickets()" style="background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); color: #ffffff; position: relative; z-index: 2;">
+                                <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                <span>Refresh Queue</span>
+                            </button>
+                        </div>
+
+                        <div class="hq-card" style="padding: 16px 20px; margin-bottom: 18px;">
+                            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+                                <div style="flex: 1 1 240px; position: relative;">
+                                    <input type="text" id="ticket-search" class="hq-input" placeholder="Search subject, name, email, or message..." oninput="renderTicketsList()" style="padding-left: 40px;">
+                                    <svg class="ui-ico" style="position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </div>
+                                <div style="display: inline-flex; gap: 4px; background: var(--card-subtle); border: 1px solid var(--border-color); padding: 4px; border-radius: 13px;">
+                                    <button type="button" class="filter-pill active" onclick="setTicketFilter('all', this)">All</button>
+                                    <button type="button" class="filter-pill" onclick="setTicketFilter('verified', this)">Verified</button>
+                                    <button type="button" class="filter-pill" onclick="setTicketFilter('guest', this)">Guests</button>
+                                </div>
+                                <select id="ticket-sort" class="hq-select" onchange="renderTicketsList()" style="width: auto; min-width: 155px; height: 40px;">
+                                    <option value="newest">Newest First</option>
+                                    <option value="oldest">Oldest First</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="tickets-container" style="display: flex; flex-direction: column; gap: 14px;"></div>
+                    </section>
+
+                    <!-- VIEW 3: SYSTEM & GATEWAY SETTINGS -->
+                    <section id="hq-system" class="hq-view">
+                        <div class="hq-hero-banner hero-system">
+                            <div style="position: relative; z-index: 2;">
+                                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #6ee7b7;">Infrastructure &amp; Links</div>
+                                <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; margin-top: 2px;">System &amp; Gateway Setup</h2>
+                                <p style="font-size: 12.5px; color: #d1fae5; margin-top: 2px;">Connect your deployed Finance Tracker link and inspect live Render API health.</p>
+                            </div>
+                        </div>
+
+                        <div class="bento-2">
+                            <div class="hq-card">
+                                <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px;">Finance Tracker Website Link</h3>
+                                <p style="font-size: 12.5px; color: var(--text-sub); line-height: 1.55; margin-bottom: 16px;">If your Finance Tracker (`index.html`) is hosted on a separate link (for example <code>https://my-thunder-app.netlify.app</code>), paste it below so the <strong>Launch Finance Tracker</strong> buttons open that link. If both files are in the same folder, leave it as <code>index.html</code>.</p>
+                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                    <input type="text" id="custom-tracker-url" class="hq-input" placeholder="index.html or https://your-finance-app.com" style="flex: 1; min-width: 200px;">
+                                    <button type="button" class="btn-indigo-hq" onclick="saveTrackerUrl()">Save Link</button>
+                                </div>
+                            </div>
+
+                            <div class="hq-card">
+                                <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px;">Cloud Endpoint Telemetry</h3>
+                                <p style="font-size: 12.5px; color: var(--text-sub); margin-bottom: 16px;">Connected backend and Firebase project configuration.</p>
+                                <div style="display: flex; flex-direction: column; gap: 10px; font-size: 12.5px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; background: var(--card-subtle); border: 1px solid var(--border-color);">
+                                        <span style="color: var(--text-sub);">Backend Endpoint</span>
+                                        <span id="sys-api-host" style="font-family: 'JetBrains Mono', monospace; color: #0ea5e9; word-break: break-all;">Protected — Owner Login Required</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; background: var(--card-subtle); border: 1px solid var(--border-color);">
+                                        <span style="color: var(--text-sub);">Auth Workspace ID</span>
+                                        <span id="sys-project-id" style="font-family: 'JetBrains Mono', monospace; color: var(--accent-primary);">Protected — Owner Login Required</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; background: var(--card-subtle); border: 1px solid var(--border-color);">
+                                        <span style="color: var(--text-sub);">Security Policy</span>
+                                        <span id="sys-security-policy" style="color: #10b981; font-weight: 700;">Session-Only + 5m Auto-Lock</span>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-ghost-hq" onclick="runHealthPing(false)" style="width: 100%; margin-top: 14px; padding: 11px;">Run Live Ping Test</button>
+                            </div>
+                        </div>
+                    </section>
+
+                </main>
             </div>
         </div>
 
-        <div id="tickets-container" style="display: flex; flex-direction: column; gap: 15px;"></div>
+        <!-- NATIVE MOBILE BOTTOM NAVIGATION DOCK -->
+        <nav class="hq-mobile-dock">
+            <button type="button" class="dock-btn active" data-view="hq-overview" onclick="switchHqTab('hq-overview')">
+                <svg class="ui-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                <span>Overview</span>
+            </button>
+            <button type="button" class="dock-btn" data-view="hq-inbox" onclick="switchHqTab('hq-inbox')">
+                <svg class="ui-ico" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>Inbox</span>
+            </button>
+            <button type="button" class="dock-btn" data-view="hq-system" onclick="switchHqTab('hq-system')">
+                <svg class="ui-ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>System</span>
+            </button>
+            <button type="button" class="dock-btn" onclick="toggleHqTheme()">
+                <svg class="ui-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/></svg>
+                <span>Theme</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- CUSTOM TOAST -->
+    <div id="hq-toast"></div>
+
+    <!-- CUSTOM CONFIRMATION MODAL -->
+    <div id="hq-confirm-modal">
+        <div class="hq-card" style="width: 100%; max-width: 400px; text-align: center;">
+            <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 18.5px; font-weight: 700; margin-bottom: 8px;">Confirm Action</h3>
+            <p id="hq-confirm-msg" style="color: var(--text-sub); font-size: 13.5px; line-height: 1.5; margin-bottom: 22px;"></p>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" id="hq-confirm-cancel" class="btn-ghost-hq" style="flex: 1; padding: 11px;">Cancel</button>
+                <button type="button" id="hq-confirm-ok" class="btn-primary-hq" style="flex: 1; padding: 11px;">Confirm</button>
+            </div>
+        </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
         import { getAuth, setPersistence, browserSessionPersistence, GoogleAuthProvider, signInWithPopup, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
 
+        // Exact Firebase configuration preserved
         const firebaseConfig = {
             apiKey: "AIzaSyBP8B2KiK_EWxhLrRgeC6uxy1ItYQNbGC4",
             authDomain: "thunders-workshop.firebaseapp.com",
@@ -53,32 +1148,349 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        setPersistence(auth, browserSessionPersistence);
-        signOut(auth); // Always require fresh authentication on page load
-
-        // 5-Minute Inactivity Auto-Logout for Owner Vault
-        let ownerIdleTimer;
-        const resetOwnerIdle = () => {
-            clearTimeout(ownerIdleTimer);
-            if (auth.currentUser) {
-                ownerIdleTimer = setTimeout(() => {
-                    signOut(auth).then(() => window.location.reload());
-                }, 5 * 60 * 1000);
-            }
-        };
-        ['mousemove', 'keydown', 'click', 'touchstart'].forEach(e => window.addEventListener(e, resetOwnerIdle));
+        setPersistence(auth, browserSessionPersistence).catch(() => {});
+        signOut(auth).catch(() => {}); // Always require fresh authentication on page load
 
         const provider = new GoogleAuthProvider();
         const API_URL = 'https://thunder-backend-esf1.onrender.com/api';
+        const API_HEALTH_ORIGIN = 'https://thunder-backend-esf1.onrender.com/';
+
+        // Safe localStorage helpers (prevents SecurityError in restricted iframes)
+        const safeStorageGet = (key, fallback = '') => {
+            try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+        };
+        const safeStorageSet = (key, val) => {
+            try { localStorage.setItem(key, val); } catch { /* ignore in sandbox */ }
+        };
 
         let ownerToken = null;
         let masterPin = null;
+        let isDemoPreview = false;
+        let cachedTickets = [];
+        let activeTicketFilter = 'all';
 
-        // XSS Protection Helper: Converts any HTML/script tags into safe plain text
+        // Completely isolated in-memory buffers for Sample Preview Mode (zero real storage/API/keys touched)
+        let sandboxPreviewNotes = "Sample Checklist:\n• Review demo support tickets\n• Test search & Verified/Guest filters\n• Try Light & Dark mode switching";
+        let sandboxPreviewGatewayUrl = "https://demo-tracker.example.invalid";
+
+        // Sync System & Gateway Metadata (Shows real info ONLY when authenticated; strictly fictional in Preview)
+        function applyEnvironmentDisplay(demoMode) {
+            const apiHostEl = document.getElementById('sys-api-host');
+            const projIdEl = document.getElementById('sys-project-id');
+            const policyEl = document.getElementById('sys-security-policy');
+            const gwProjLabel = document.getElementById('gateway-project-label');
+            const fbSide = document.getElementById('sidebar-firebase-link');
+            const fbGw = document.getElementById('gateway-firebase-link');
+            const renderSide = document.getElementById('sidebar-render-link');
+            const scratchpadEl = document.getElementById('owner-scratchpad');
+            const urlInput = document.getElementById('custom-tracker-url');
+            const launch1 = document.getElementById('gateway-launch-btn');
+            const launch2 = document.getElementById('sidebar-launch-app');
+
+            if (demoMode) {
+                if (apiHostEl) apiHostEl.innerText = 'sandbox-node-01.example.invalid';
+                if (projIdEl) projIdEl.innerText = 'demo-workspace-000';
+                if (policyEl) policyEl.innerText = 'Isolated Sandbox Preview (Offline)';
+                if (gwProjLabel) gwProjLabel.innerText = 'demo-workspace-000';
+                if (fbSide) fbSide.href = '#';
+                if (fbGw) fbGw.href = '#';
+                if (renderSide) renderSide.href = '#';
+                if (urlInput) urlInput.value = sandboxPreviewGatewayUrl;
+                if (launch1) launch1.href = '#';
+                if (launch2) launch2.href = '#';
+                if (scratchpadEl) scratchpadEl.value = sandboxPreviewNotes;
+            } else {
+                const realConsoleUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/users`;
+                if (apiHostEl) apiHostEl.innerText = new URL(API_URL).host;
+                if (projIdEl) projIdEl.innerText = firebaseConfig.projectId;
+                if (policyEl) policyEl.innerText = 'Session-Only + 5m Auto-Lock';
+                if (gwProjLabel) gwProjLabel.innerText = firebaseConfig.projectId;
+                if (fbSide) fbSide.href = realConsoleUrl;
+                if (fbGw) fbGw.href = realConsoleUrl;
+                if (renderSide) renderSide.href = 'https://dashboard.render.com/';
+                loadSavedTrackerUrl();
+                if (scratchpadEl) scratchpadEl.value = safeStorageGet('thunder_hq_owner_notes', '');
+            }
+        }
+
+        window.handleExternalGatewayClick = function(evt, targetType) {
+            if (isDemoPreview) {
+                evt.preventDefault();
+                showToast('External links are disabled in Sample Preview Mode. Sign in as Owner to launch live links.', 'info');
+                return false;
+            }
+            return true;
+        };
+
+        // Theme Controller
+        function applySavedTheme() {
+            const saved = safeStorageGet('thunder_hq_theme', 'dark') || 'dark';
+            const btn = document.getElementById('hq-theme-btn');
+            if (saved === 'light') {
+                document.body.removeAttribute('data-theme');
+                if (btn) btn.innerHTML = '<span>Switch to Dark Mode</span>';
+            } else {
+                document.body.setAttribute('data-theme', 'dark');
+                if (btn) btn.innerHTML = '<span>Switch to Light Mode</span>';
+            }
+        }
+        applySavedTheme();
+
+        window.toggleHqTheme = function() {
+            const isDark = document.body.getAttribute('data-theme') === 'dark';
+            safeStorageSet('thunder_hq_theme', isDark ? 'light' : 'dark');
+            applySavedTheme();
+        };
+
+        // Custom Toast Helper
+        let toastTimeout = null;
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('hq-toast');
+            if (!el) return;
+            clearTimeout(toastTimeout);
+            const colors = { info: '#6366f1', success: '#10b981', error: '#ef4444', warning: '#f59e0b' };
+            el.style.borderLeftColor = colors[type] || colors.info;
+            el.innerText = msg;
+            el.classList.add('visible');
+            toastTimeout = setTimeout(() => el.classList.remove('visible'), 3400);
+        }
+        window.showToast = showToast;
+
+        // Custom Confirm Modal
+        function hqConfirm(message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('hq-confirm-modal');
+                const msgEl = document.getElementById('hq-confirm-msg');
+                const okBtn = document.getElementById('hq-confirm-ok');
+                const cancelBtn = document.getElementById('hq-confirm-cancel');
+                msgEl.innerText = message;
+                modal.style.display = 'flex';
+
+                const cleanup = () => {
+                    modal.style.display = 'none';
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                };
+                const onOk = () => { cleanup(); resolve(true); };
+                const onCancel = () => { cleanup(); resolve(false); };
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            });
+        }
+
+        // Safe Clipboard Copy
+        window.copyTextFromBtn = function(btnEl) {
+            const text = btnEl?.dataset?.copy || '';
+            if (!text) return;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copied: ${text}`, 'success');
+            } catch (e) {
+                showToast('Could not copy to clipboard.', 'error');
+            }
+            document.body.removeChild(ta);
+        };
+
+        // XSS Protection Helper
         const escapeHTML = (str) => String(str || '').replace(/[&<>"']/g, m => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[m]));
 
+        // 5-Minute Inactivity Auto-Logout
+        let idleSecondsRemaining = 300;
+        let idleInterval = null;
+        const resetOwnerIdle = () => { idleSecondsRemaining = 300; };
+
+        function startIdleMonitor() {
+            if (idleInterval) clearInterval(idleInterval);
+            idleSecondsRemaining = 300;
+            idleInterval = setInterval(() => {
+                if (!auth.currentUser && !isDemoPreview) return;
+                idleSecondsRemaining--;
+                const m = Math.floor(Math.max(0, idleSecondsRemaining) / 60).toString().padStart(2, '0');
+                const s = (Math.max(0, idleSecondsRemaining) % 60).toString().padStart(2, '0');
+                const cdEl = document.getElementById('idle-countdown');
+                if (cdEl) cdEl.innerText = `${m}:${s}`;
+                if (idleSecondsRemaining <= 0 && !isDemoPreview) {
+                    clearInterval(idleInterval);
+                    signOut(auth).then(() => window.location.reload());
+                }
+            }, 1000);
+        }
+        ['mousemove', 'keydown', 'click', 'touchstart'].forEach(e => window.addEventListener(e, resetOwnerIdle));
+
+        // Toggle PIN Visibility
+        document.getElementById('toggle-pin-btn')?.addEventListener('click', () => {
+            const pinInput = document.getElementById('owner-pin');
+            if (pinInput) pinInput.type = pinInput.type === 'password' ? 'text' : 'password';
+        });
+
+        // Pressing Enter inside PIN input triggers login
+        document.getElementById('owner-pin')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('google-login-btn')?.click();
+            }
+        });
+
+        // Navigation & Mobile Drawer
+        window.toggleHqMenu = function(forceClose = false) {
+            const sidebar = document.getElementById('hq-sidebar');
+            const backdrop = document.getElementById('hq-sidebar-backdrop');
+            if (!sidebar || !backdrop) return;
+            if (forceClose) {
+                sidebar.classList.remove('open');
+                backdrop.classList.remove('active');
+            } else {
+                sidebar.classList.toggle('open');
+                backdrop.classList.toggle('active');
+            }
+        };
+
+        window.switchHqTab = function(viewId) {
+            document.querySelectorAll('.hq-view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId)?.classList.add('active');
+
+            document.querySelectorAll('.hq-nav-btn[data-view], .dock-btn[data-view]').forEach(b => {
+                b.classList.toggle('active', b.dataset.view === viewId);
+            });
+
+            const titles = {
+                'hq-overview': 'Gateway & Overview',
+                'hq-inbox': 'User Support Inbox',
+                'hq-system': 'System & Gateway'
+            };
+            const titleEl = document.getElementById('hq-page-title');
+            if (titleEl) titleEl.innerText = titles[viewId] || 'Thunder HQ';
+            toggleHqMenu(true);
+        };
+
+        // Custom Tracker URL Persistence
+        function loadSavedTrackerUrl() {
+            const savedUrl = safeStorageGet('thunder_hq_tracker_url', 'index.html') || 'index.html';
+            const input = document.getElementById('custom-tracker-url');
+            const btn1 = document.getElementById('gateway-launch-btn');
+            const btn2 = document.getElementById('sidebar-launch-app');
+            if (input) input.value = savedUrl;
+            if (btn1) btn1.href = savedUrl;
+            if (btn2) btn2.href = savedUrl;
+        }
+
+        window.saveTrackerUrl = function() {
+            const val = (document.getElementById('custom-tracker-url')?.value || '').trim() || 'index.html';
+            if (isDemoPreview) {
+                sandboxPreviewGatewayUrl = val;
+                showToast('Sample Gateway URL updated locally (Preview Mode only).', 'info');
+                return;
+            }
+            safeStorageSet('thunder_hq_tracker_url', val);
+            loadSavedTrackerUrl();
+            showToast('Finance Tracker link updated!', 'success');
+        };
+
+        // Owner Quick Notes Persistence
+        const scratchpad = document.getElementById('owner-scratchpad');
+        if (scratchpad) {
+            scratchpad.addEventListener('input', () => {
+                if (isDemoPreview) {
+                    sandboxPreviewNotes = scratchpad.value;
+                } else {
+                    safeStorageSet('thunder_hq_owner_notes', scratchpad.value);
+                }
+                const ind = document.getElementById('notes-saved-indicator');
+                if (ind) {
+                    ind.innerText = isDemoPreview ? 'Preview buffer only' : 'Saved just now';
+                    setTimeout(() => { ind.innerText = isDemoPreview ? 'Sandbox memory' : 'Saved locally'; }, 1500);
+                }
+            });
+        }
+
+        // Live API Latency Ping (Simulated when in Demo Preview Mode; live root ping when real)
+        window.runHealthPing = async function(silent = false) {
+            const gateStatus = document.getElementById('gate-api-status');
+            const latEl = document.getElementById('kpi-api-latency');
+
+            if (isDemoPreview) {
+                const fakeMs = 24 + Math.floor(Math.random() * 19);
+                if (latEl) latEl.innerText = `${fakeMs} ms`;
+                if (!silent) showToast(`Simulated Sandbox Ping: ${fakeMs}ms (No real server contacted)`, 'info');
+                return;
+            }
+
+            const start = performance.now();
+            try {
+                await fetch(API_HEALTH_ORIGIN, { method: 'GET', mode: 'no-cors' });
+                const ms = Math.round(performance.now() - start);
+                if (gateStatus) { gateStatus.innerText = `Online (${ms}ms)`; gateStatus.style.color = '#34d399'; }
+                if (latEl) latEl.innerText = `${ms} ms`;
+                if (!silent) showToast(`Backend responded in ${ms}ms`, 'success');
+            } catch (err) {
+                if (gateStatus) { gateStatus.innerText = 'Waking Up...'; gateStatus.style.color = '#fbbf24'; }
+                if (latEl) latEl.innerText = 'Offline';
+                if (!silent) showToast('Could not reach backend API.', 'error');
+            }
+        };
+        runHealthPing(true);
+        loadSavedTrackerUrl();
+
+        // Offline UI Preview Mode (100% Fictional Data — Zero Real Names, Keys, APIs or Storage)
+        window.enterUiPreviewMode = function() {
+            isDemoPreview = true;
+            document.getElementById('demo-mode-banner').style.display = 'flex';
+            document.getElementById('owner-name-display').innerText = 'Alex Carter (Demo)';
+            document.getElementById('owner-email-display').innerText = 'demo.admin@example.test';
+            document.getElementById('owner-avatar').innerText = 'AC';
+            document.getElementById('kpi-api-latency').innerText = '32 ms';
+
+            applyEnvironmentDisplay(true);
+
+            cachedTickets = [
+                {
+                    _id: 'sample-ticket-101',
+                    subject: 'Sample Inquiry: Quarterly Export Guide',
+                    name: 'Sam Rivera (@sample_user_1 | 0000000001)',
+                    email: 'sam.sample@example.test',
+                    userStatus: 'Verified Vault User',
+                    message: 'Hello! This is a sample support message so you can preview how verified user inquiries look inside the inbox.',
+                    createdAt: new Date(Date.now() - 1000 * 60 * 42).toISOString()
+                },
+                {
+                    _id: 'sample-ticket-102',
+                    subject: 'Sample Inquiry: First-Time Sign Up Help',
+                    name: 'Jordan Patel (0000000002 - Guest)',
+                    email: 'jordan.guest@example.test',
+                    userStatus: 'Login Wall / Guest',
+                    message: 'This is a completely fictional guest ticket demonstrating search, filtering, copy-email, and resolve controls.',
+                    createdAt: new Date(Date.now() - 1000 * 60 * 195).toISOString()
+                },
+                {
+                    _id: 'sample-ticket-103',
+                    subject: 'Sample Feedback: Dark Mode Appreciation',
+                    name: 'Casey Lin (@sample_user_3 | 0000000003)',
+                    email: 'casey.demo@example.test',
+                    userStatus: 'Verified Vault User',
+                    message: 'Testing how multiple tickets stack and sort cleanly inside the Owner Command Center queue.',
+                    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString()
+                }
+            ];
+
+            updateKpis();
+            renderTicketsList();
+            renderOverviewRecent();
+            document.getElementById('owner-auth-wall').style.display = 'none';
+            document.getElementById('owner-dashboard').style.display = 'block';
+            startIdleMonitor();
+            showToast('Viewing Thunder HQ in Isolated Sample Preview Mode', 'info');
+        };
+
+        // Real Owner Google + Master PIN Authentication
         document.getElementById('google-login-btn').addEventListener('click', async () => {
             const pin = document.getElementById('owner-pin').value.trim();
             const errEl = document.getElementById('owner-error');
@@ -90,96 +1502,230 @@
                 return;
             }
 
-            btn.innerText = "Authenticating with Google...";
+            btn.disabled = true;
+            btn.querySelector('span').innerText = "Authenticating with Google...";
             errEl.style.display = 'none';
 
             try {
                 const previousProfile = auth.currentUser?.displayName;
-
                 const result = await signInWithPopup(auth, provider);
                 const user = result.user;
 
-                // Restore 3-part profile format if Google Sign-In overwrote it
                 const backupKey = `thunder_profile_${user.uid}`;
-                const savedBackup = localStorage.getItem(backupKey) || (previousProfile && previousProfile.includes(' | ') ? previousProfile : null);
-
+                const savedBackup = safeStorageGet(backupKey, '') || (previousProfile && previousProfile.includes(' | ') ? previousProfile : null);
                 if (savedBackup && (!user.displayName || !user.displayName.includes(' | '))) {
                     await updateProfile(user, { displayName: savedBackup });
                 }
 
+                isDemoPreview = false;
                 ownerToken = await user.getIdToken();
                 masterPin = pin;
 
+                applyEnvironmentDisplay(false);
                 await fetchTickets(true);
+
+                const cleanName = (user.displayName || 'Owner').split(' | ')[0];
+                document.getElementById('owner-name-display').innerText = cleanName;
+                document.getElementById('owner-email-display').innerText = user.email || 'Owner';
+                document.getElementById('owner-avatar').innerText = cleanName.substring(0, 2).toUpperCase();
+                document.getElementById('demo-mode-banner').style.display = 'none';
+
                 document.getElementById('owner-auth-wall').style.display = 'none';
                 document.getElementById('owner-dashboard').style.display = 'block';
+                startIdleMonitor();
+                runHealthPing(true);
+                showToast('Welcome back to Thunder HQ!', 'success');
             } catch (err) {
-                errEl.innerText = err.message || "Google Authentication Failed.";
+                if (err.code === 'auth/unauthorized-domain') {
+                    errEl.innerText = "Domain not authorized in Firebase yet. Deploy to your live domain (or click Preview Dashboard UI below to inspect the design).";
+                } else {
+                    errEl.innerText = err.message || "Google Authentication Failed.";
+                }
                 errEl.style.display = 'block';
-                btn.innerText = "Sign in with Google (Owner)";
+            } finally {
+                btn.disabled = false;
+                btn.querySelector('span').innerText = "Sign in with Google (Owner)";
             }
         });
 
-        window.fetchTickets = async function(throwOnError = false) {
-            const container = document.getElementById('tickets-container');
-            container.innerHTML = `<p style="color: #94a3b8; text-align: center;">Loading messages...</p>`;
+        window.setTicketFilter = function(filterType, btnEl) {
+            activeTicketFilter = filterType;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderTicketsList();
+        };
 
+        window.fetchTickets = async function(throwOnError = false) {
+            if (isDemoPreview) {
+                updateKpis();
+                renderTicketsList();
+                renderOverviewRecent();
+                showToast('Demo tickets refreshed.', 'info');
+                return;
+            }
+
+            const container = document.getElementById('tickets-container');
+            if (container) container.innerHTML = `<div class="hq-card" style="padding: 36px; text-align: center; color: var(--text-sub);">Syncing encrypted support queue...</div>`;
+
+            const t0 = performance.now();
             const res = await fetch(`${API_URL}/owner/tickets`, {
                 headers: {
                     'Authorization': `Bearer ${ownerToken}`,
                     'x-owner-pin': masterPin
                 }
             });
+            const latency = Math.round(performance.now() - t0);
+            const latEl = document.getElementById('kpi-api-latency');
+            if (latEl) latEl.innerText = `${latency} ms`;
 
             const data = await res.json();
             if (!res.ok) {
                 if (throwOnError) throw new Error(data.error || "Unauthorized");
-                return alert(data.error);
+                return showToast(data.error || "Failed to fetch tickets.", 'error');
             }
 
-            if (data.length === 0) {
-                container.innerHTML = `<p style="color: #94a3b8; text-align: center; padding: 40px;">🎉 Inbox zero! No pending user queries.</p>`;
+            cachedTickets = Array.isArray(data) ? data : [];
+            updateKpis();
+            renderTicketsList();
+            renderOverviewRecent();
+        };
+
+        function updateKpis() {
+            const total = cachedTickets.length;
+            const verified = cachedTickets.filter(t => (t.userStatus || '').includes('Verified')).length;
+            const guests = total - verified;
+
+            document.getElementById('kpi-total-tickets').innerText = total;
+            document.getElementById('kpi-verified-tickets').innerText = verified;
+            document.getElementById('kpi-guest-tickets').innerText = guests;
+            document.getElementById('nav-ticket-badge').innerText = total;
+        }
+
+        function renderOverviewRecent() {
+            const el = document.getElementById('overview-recent-tickets');
+            if (!el) return;
+
+            if (cachedTickets.length === 0) {
+                el.innerHTML = `<div style="text-align: center; padding: 28px; color: var(--text-sub); font-size: 13px;">Inbox zero — no pending user inquiries!</div>`;
                 return;
             }
 
-            container.innerHTML = data.map(t => {
+            el.innerHTML = cachedTickets.slice(0, 4).map(t => {
                 const isVerified = (t.userStatus || '').includes('Verified');
                 return `
-                <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.08); padding: 18px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                        <div>
-                            <strong style="color: #f8fafc; font-size: 15px;">${escapeHTML(t.subject)}</strong>
-                            <span style="background: ${isVerified ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.2)'}; color: ${isVerified ? '#10b981' : '#f59e0b'}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-left: 8px;">${escapeHTML(t.userStatus)}</span>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card-subtle); border: 1px solid var(--border-color);">
+                        <div style="min-width: 0;">
+                            <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(t.subject)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(t.name)} • ${new Date(t.createdAt).toLocaleDateString()}</div>
                         </div>
-                        <span style="color: #94a3b8; font-size: 11px;">${new Date(t.createdAt).toLocaleString()}</span>
+                        <span style="flex-shrink: 0; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: ${isVerified ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'}; color: ${isVerified ? '#10b981' : '#f59e0b'};">${isVerified ? 'Verified' : 'Guest'}</span>
                     </div>
-                    <div style="font-size: 12px; color: #38bdf8;">
-                        From: <strong>${escapeHTML(t.name)}</strong> (${escapeHTML(t.email)})
+                `;
+            }).join('');
+        }
+
+        window.renderTicketsList = function() {
+            const container = document.getElementById('tickets-container');
+            if (!container) return;
+
+            const query = (document.getElementById('ticket-search')?.value || '').toLowerCase().trim();
+            const sortOrder = document.getElementById('ticket-sort')?.value || 'newest';
+
+            const filtered = cachedTickets.filter(t => {
+                const isVerified = (t.userStatus || '').includes('Verified');
+                if (activeTicketFilter === 'verified' && !isVerified) return false;
+                if (activeTicketFilter === 'guest' && isVerified) return false;
+
+                if (!query) return true;
+                return (t.subject || '').toLowerCase().includes(query) ||
+                       (t.name || '').toLowerCase().includes(query) ||
+                       (t.email || '').toLowerCase().includes(query) ||
+                       (t.message || '').toLowerCase().includes(query);
+            }).sort((a, b) => {
+                const ta = new Date(a.createdAt || 0).getTime();
+                const tb = new Date(b.createdAt || 0).getTime();
+                return sortOrder === 'oldest' ? ta - tb : tb - ta;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="hq-card" style="padding: 46px 20px; text-align: center; color: var(--text-sub); font-size: 14px;">No matching tickets found.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(t => {
+                const isVerified = (t.userStatus || '').includes('Verified');
+                const initials = escapeHTML((t.name || 'U').substring(0, 2).toUpperCase());
+                const safeEmail = escapeHTML(t.email || '');
+                const safeId = escapeHTML(t._id);
+                return `
+                    <div class="ticket-card">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div style="width: 40px; height: 40px; border-radius: 12px; background: ${isVerified ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #f59e0b, #d97706)'}; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${initials}</div>
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <strong style="color: var(--text-main); font-size: 15.5px;">${escapeHTML(t.subject)}</strong>
+                                        <span style="background: ${isVerified ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.16)'}; color: ${isVerified ? '#10b981' : '#f59e0b'}; padding: 3px 9px; border-radius: 99px; font-size: 10.5px; font-weight: 700;">${escapeHTML(t.userStatus)}</span>
+                                    </div>
+                                    <div style="font-size: 12.5px; color: #0ea5e9; margin-top: 2px;">
+                                        <strong>${escapeHTML(t.name)}</strong> <span style="color: var(--text-sub);">(${safeEmail})</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <span style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 11px;">${new Date(t.createdAt).toLocaleString()}</span>
+                        </div>
+
+                        <p style="color: var(--text-main); font-size: 13.5px; line-height: 1.6; background: var(--card-subtle); border: 1px solid var(--border-color); padding: 14px 16px; border-radius: 14px; white-space: pre-wrap;">${escapeHTML(t.message)}</p>
+
+                        <div style="display: flex; gap: 9px; justify-content: flex-end; flex-wrap: wrap;">
+                            <button type="button" class="btn-ghost-hq" data-copy="${safeEmail}" onclick="copyTextFromBtn(this)">Copy Email</button>
+                            <a href="${isDemoPreview ? '#' : `mailto:${encodeURIComponent(t.email || '')}?subject=Re: ${encodeURIComponent(t.subject || '')}`}" class="btn-ghost-hq" ${isDemoPreview ? `onclick="event.preventDefault(); showToast('Email replies are simulated in Sample Preview Mode.', 'info');"` : ''}>Reply via Email ↗</a>
+                            <button type="button" class="btn-danger-hq" onclick="deleteTicket('${safeId}')">Resolve &amp; Delete</button>
+                        </div>
                     </div>
-                    <p style="color: #e2e8f0; font-size: 13px; line-height: 1.5; background: rgba(0,0,0,0.25); padding: 12px; border-radius: 8px; margin-top: 4px; white-space: pre-wrap;">${escapeHTML(t.message)}</p>
-                    <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
-                        <a href="mailto:${encodeURIComponent(t.email || '')}?subject=Re: ${encodeURIComponent(t.subject || '')}" class="secondary-btn" style="text-decoration: none; padding: 6px 14px; font-size: 11px;">↩️ Reply via Email</a>
-                        <button class="del-btn" onclick="deleteTicket('${escapeHTML(t._id)}')" style="padding: 6px 14px; font-size: 11px;">✅ Resolve & Delete</button>
-                    </div>
-                </div>
-            `}).join('');
+                `;
+            }).join('');
         };
 
         window.deleteTicket = async function(id) {
-            if (!confirm("Mark this query as resolved and delete it?")) return;
-            await fetch(`${API_URL}/owner/tickets/${id}`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${ownerToken}`,
-                    'x-owner-pin': masterPin
-                }
-            });
-            fetchTickets();
+            const confirmed = await hqConfirm("Mark this support inquiry as resolved and permanently delete it?");
+            if (!confirmed) return;
+
+            if (isDemoPreview) {
+                cachedTickets = cachedTickets.filter(t => t._id !== id);
+                updateKpis();
+                renderTicketsList();
+                renderOverviewRecent();
+                showToast('Sample ticket removed (Preview Mode).', 'success');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/owner/tickets/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${ownerToken}`,
+                        'x-owner-pin': masterPin
+                    }
+                });
+                if (!res.ok) throw new Error('Could not delete ticket.');
+                showToast('Ticket resolved and removed.', 'success');
+                fetchTickets();
+            } catch (e) {
+                showToast(e.message || 'Delete failed.', 'error');
+            }
         };
 
         window.ownerLogout = function() {
+            if (isDemoPreview) {
+                isDemoPreview = false;
+                document.getElementById('owner-dashboard').style.display = 'none';
+                document.getElementById('owner-auth-wall').style.display = 'flex';
+                return;
+            }
             signOut(auth).then(() => window.location.reload());
         };
     </script>
 </body>
+
 </html>
